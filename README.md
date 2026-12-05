@@ -94,5 +94,5 @@ lite-dict/
 
 ## 许可
 
-- 词库数据：MIT（ECDICT，Copyright (c) 2025 Linwei）
-- 应用代码与工具：待定（见仓库 LICENSE）
+- **应用代码与工具**：[MIT License](LICENSE) · Copyright (c) 2026 Haoyuan Li
+- **词库数据**：MIT（ECDICT，Copyright (c) 2025 Linwei，全文见 `notes/licenses/ECDICT-LICENSE.txt`）
