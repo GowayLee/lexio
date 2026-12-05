@@ -1,0 +1,53 @@
+A3 主控独立复测（主控在子智能体汇报之后自行复现；模拟器 Phone_700 无头，1320×2232 px；2026-12-05 04:16–04:17）
+
+目的：不只采信子智能体的截图与记录，由主控自己走一遍"宿主页分享 → 面板首屏 → All → LiteDict → 嵌入页 → 关闭"，
+核对 A3 最关键的几项事实（面板形态 / 入口位置 / 进程模型 / 时序 / 关闭行为）。
+
+方法：脚本 /tmp/litedict-orch/retest-share/run.sh（aa start --ps debugPage share 直达宿主页 → uitest 坐标点按 → 截图 → ps → hilog -x）。
+坐标沿用 A3-实测记录.txt 的备忘：分享（TEXT）(660,984)；面板 All (384,1655)；LiteDict 条目 (157,950)；关闭按钮 (1188,213)。
+
+=== 结果 ===
+1. 面板首屏（截图 1-panel.png）：方式区仍只有 Huawei Share / All 两个图标，动作区 Copy / Add to SuperHub；
+   没有 LiteDict 的直接入口 —— 与子智能体结论一致（三方入口在 All → "All sharing methods" 二级页）。
+2. 点 All 后再点 LiteDict 条目：嵌入页正常拉起。
+3. 进程（嵌入页打开期间）：
+   20020064   5226  149 0 04:07:29 ?  com.example.litedict
+   20020064  13875  149 1 04:16:44 ?  com.example.litedict:share
+   → 分享扩展跑在独立进程 `<包名>:share`，与事实 6 一致。
+4. 关闭按钮点下后：仅剩主进程（分享进程已退出），重新截图（5-now.png）显示回到宿主页且底部为
+   "show 成功（utd=general.text preheat=false）" —— 整个分享面板被关闭，与事实 4 一致。
+   （注：脚本里"关闭后"那张截图因未先删设备端旧文件，收到的是半截文件无法解码，以补拍的 5-now.png 为准。）
+5. 签名材料目录 ~/.ohos/config/ 最后修改时间仍是 2026-11-17 10:08（WalkProbe 签名时），子智能体未触碰。
+
+=== hilog 原文（tag A00001/LiteDict，hdc shell hilog -x | grep，本次复测）===
+12-05 04:16:46.470  5226  5226 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 04:16:46.473  5226  5226 I A00001/LiteDict: EntryAbility onForeground
+12-05 04:16:46.518  5226  5226 I A00001/LiteDict: loadContent pages/DevShareHost ok
+12-05 04:16:49.623  5226  5226 I A00001/LiteDict: host_show_ok utd=general.text preheat=false
+12-05 04:16:55.702 13875 13875 I A00001/LiteDict: share_on_session_create pid=13875 want_type= want_uri=
+12-05 04:16:55.745 13875 13875 I A00001/LiteDict: share_abouttoappear_ms=43（相对 onSessionCreate）
+12-05 04:16:55.745 13875 13875 I A00001/LiteDict: share_db_preparing
+12-05 04:16:55.754 13875 13875 I A00001/LiteDict: share_fact 正在解析分享数据…
+12-05 04:16:55.754 13875 13875 I A00001/LiteDict: share_fact want.type = （空）
+12-05 04:16:55.754 13875 13875 I A00001/LiteDict: share_fact want.uri = （空）
+12-05 04:16:55.755 13875 13875 I A00001/LiteDict: db_provision_ms=2 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 04:16:55.762 13875 13875 I A00001/LiteDict: db_open_ms=7 isReadOnly=true
+12-05 04:16:55.763 13875 13875 I A00001/LiteDict: share_fact records.length = 1
+12-05 04:16:55.763 13875 13875 I A00001/LiteDict: share_fact record[0].utd = general.text
+12-05 04:16:55.763 13875 13875 I A00001/LiteDict: share_fact record[0].content = paradigm
+12-05 04:16:55.763 13875 13875 I A00001/LiteDict: share_fact record[0].uri = （无 uri）
+12-05 04:16:55.763 13875 13875 I A00001/LiteDict: share_fact record[0].title = LiteDict 自测
+12-05 04:16:55.763 13875 13875 I A00001/LiteDict: share_records_parsed n=1
+12-05 04:16:55.764 13875 13875 I A00001/LiteDict: share_db_ready_ms=62
+12-05 04:16:55.764 13875 13875 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 04:16:55.796 13875 13875 I A00001/LiteDict: share_firstframe_ms=94（onDidBuild + 1 tick）
+12-05 04:16:55.796 13875 13875 I A00001/LiteDict: share_page_area size=440x697（vp，首帧值）
+12-05 04:16:59.172 13875 13875 I A00001/LiteDict: share_close_click resultCode=CLOSE
+12-05 04:16:59.183 13875 13875 I A00001/LiteDict: share_on_session_destroy pid=13875
+
+与子智能体记录对照：aboutToAppear 43 ms（其 34–45）、首帧 94 ms（其 61–89，略高但在同一量级）、
+db_ready 62 ms（reuse，其 reuse 48–59）、嵌入页 440×697 vp —— 全部吻合。
+
+=== 主控复测时补做的一个小改动（代码审查发现，非 A3 范围）===
+DictDb.prepare 自愈二次失败进入 FAILED 前，原先没有关闭可能已打开的只读句柄；主控补了关闭逻辑（store.close，失败忽略）。
+该路径本轮未在设备上触发验证（需要连续两次不同的故障），留待 T6 阶段如有可能再补。

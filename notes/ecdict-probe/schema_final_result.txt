@@ -1,0 +1,25 @@
+build 5.3s
+dict+gloss+forms+meta 合计 80.4 MB | gzip 35.9 MB (44%)
+integrity: ok | rows: {'dict': 770611, 'gloss': 431334, 'forms': 68266, 'meta': 5}
+Q1 word 精确(NOCASE): 0.0040 ms/次(本机) | SEARCH dict USING PRIMARY KEY (word=?)
+Q2 word 前缀+rank: 0.1769 ms/次(本机) | SEARCH dict USING PRIMARY KEY (word>? AND word<?)
+Q2b 2 字符前缀(最大类): 1.2197 ms/次(本机) | SEARCH dict USING PRIMARY KEY (word>? AND word<?)
+Q3 term->英文候选: 0.0086 ms/次(本机) | SEARCH gloss USING PRIMARY KEY (term=?)
+Q4 term 前缀: 0.0109 ms/次(本机) | SEARCH gloss USING PRIMARY KEY (term>? AND term<?)
+Q5 form->lemma: 0.0034 ms/次(本机) | SEARCH forms USING PRIMARY KEY (form=?)
+
+--- 样例 ---
+  paradigm    -> ('paradigm', "'pærədaim", 1, 0, 'ky gre', 5201, 6356, 'n. 范例, 式样, 词形变化表, 纵聚合关系语言项')
+  run         -> ('run', 'rʌn', 5, 1, 'zk gk', 202, 154, 'n. 跑, 赛跑, 奔跑, 奔跑的路程, 趋向, 流出, 运转时间, 连续\nvi')
+  ran         -> ('ran', 'ræn', 0, 0, '', 0, 183801, 'run的过去式')
+  Protocol    -> ('protocol', "'prəutəkɒl", 1, 0, 'ielts gre', 4485, 6304, 'n. 草案, 礼仪, 协议\nv. 拟定\n[计] 协议, 协议列表实用程序')
+  serendipity -> ('serendipity', "serən'dipiti", 0, 0, 'gre', 23199, 16577, 'n. 偶然发现珍宝的运气/才能, 易遇奇缘的运气')
+  ran 的原形: ('run', '过去式')
+  瀑布 -> ['fall', 'waterfall', 'chute', 'falls', 'linn', 'sault'] | +的: []
+  老师 -> ['teacher', 'rabbi', 'rebbe'] | +的: []
+  手机 -> ['cell phone', 'cell-phone', 'handphone', 'handsets'] | +的: []
+  能源 -> [] | +的: []
+  漂亮 -> ['chic', 'pizzazz', 'prettiness', 'handsomeness', 'presentability'] | +的: ['pretty', 'sweet', 'smart']
+  前缀 par: ['parent', 'party', 'particularly', 'particular', 'partner', 'park', 'parliament', 'part', 'partly', 'partnership', 'participate', 'parliamentary']
+  前缀 co (LIMIT 12): ['come', 'could', 'country', 'company', 'continue', 'community', 'consider', 'course', 'control', 'cost', 'cover', 'condition']
+  co 前缀范围内的行数: 26244

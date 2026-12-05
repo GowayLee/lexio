@@ -1,0 +1,13 @@
+# 帧率实测 2026-12-05 真机 nova 16 (EMA-AL10, HarmonyOS 7.0.0.111 API 26)
+## 屏幕模式
+supportedMode[0]: 1280x2800, refreshRate=60
+supportedMode[1]: 1280x2800, refreshRate=90
+supportedMode[2]: 1280x2800, refreshRate=120
+activeMode: 1280x2800, refreshRate=90
+
+## App 详情页连续滑动 8 次（uitest fling 640 2100 -> 640 700 v=4000，间隔 0.5s）
+Refresh Rate:90, Count:718;
+
+## 对照：系统 UI 通知栏下拉/上收 3 轮
+Refresh Rate:90, Count:6;
+Refresh Rate:120, Count:2075;

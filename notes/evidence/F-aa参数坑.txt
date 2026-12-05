@@ -1,0 +1,9 @@
+aa start 参数实测坑（API 26 模拟器，T6 阶段 F）
+1. -W 必须是最后一个参数：`aa start -W -a E -b B --ps k v` 会把 --ps 参数整段丢掉
+   （只输出 WaitTime 不输出 TotalTime），`aa start ... --ps k v -W` 直接打印 aa 帮助。
+   要 TotalTime 就不带 --ps；要 --ps 就不带 -W。
+2. --ps 的值经设备侧 shell 再解析：值含撇号（如 don't）必须在设备侧命令里
+   用双引号包住（hdc shell "aa start ... --ps homeInput \"don't\""），否则整条命令
+   被设备 shell 判为引号不配对而失败。
+3. Search 组件的 value 程序化更新（this.input = x）会触发 onChange——模拟输入
+   与自建防抖链会互相 clearTimeout，必须共用同一条输入管线。

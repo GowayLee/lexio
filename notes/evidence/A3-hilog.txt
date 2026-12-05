@@ -1,0 +1,110 @@
+A3 hilog 汇总（tag A00001/LiteDict，模拟器 Phone_700，2026-12-05 03:55–04:07）
+说明：hilog 应用日志仅保留约 1 分钟，以下为各操作步骤当场抓取的原文（分区标注），非连续全量。
+每轮操作的完整上下文见 A3-实测记录.txt。
+
+=== S1 宿主页 debugPage 直达（03:55，pid 22712）===
+12-05 03:55:21.253  22712  22712 I A00001/LiteDict: debugPage=share
+12-05 03:55:21.416  22712  22712 I A00001/LiteDict: loadContent pages/DevShareHost ok
+12-05 03:55:36.048  22712  22712 I A00001/LiteDict: host_show_ok utd=general.text preheat=false
+
+=== S2 TEXT 分享 → 嵌入页首开（03:59，分享进程 pid 24080；本轮起词库由分享进程首拷）===
+12-05 03:59:02.736  24080  24080 I A00001/LiteDict: share_on_session_create pid=24080 want_type= want_uri=
+12-05 03:59:02.777  24080  24080 I A00001/LiteDict: share_abouttoappear_ms=41（相对 onSessionCreate）
+12-05 03:59:02.777  24080  24080 I A00001/LiteDict: share_db_preparing
+12-05 03:59:02.778  24080  24080 I A00001/LiteDict: share_fact 正在解析分享数据…
+12-05 03:59:02.778  24080  24080 I A00001/LiteDict: share_fact want.type = （空）
+12-05 03:59:02.778  24080  24080 I A00001/LiteDict: share_fact want.uri = （空）
+12-05 03:59:02.801  24080  24080 I A00001/LiteDict: share_fact records.length = 1
+12-05 03:59:02.801  24080  24080 I A00001/LiteDict: share_fact record[0].utd = general.text
+12-05 03:59:02.801  24080  24080 I A00001/LiteDict: share_fact record[0].content = paradigm
+12-05 03:59:02.801  24080  24080 I A00001/LiteDict: share_fact record[0].uri = （无 uri）
+12-05 03:59:02.801  24080  24080 I A00001/LiteDict: share_fact record[0].title = LiteDict 自测
+12-05 03:59:02.801  24080  24080 I A00001/LiteDict: share_records_parsed n=1
+12-05 03:59:02.825  24080  24080 I A00001/LiteDict: share_firstframe_ms=89（onDidBuild + 1 tick）
+12-05 03:59:02.825  24080  24080 I A00001/LiteDict: share_page_area size=440x697（vp，首帧值）
+12-05 03:59:02.849  24080  24080 I A00001/LiteDict: share_db_ready_ms=113
+
+=== S3 返回键（04:00）===
+12-05 04:00:05.631  24080  24080 I A00001/LiteDict: share_on_session_destroy pid=24080
+（按 Back 后嵌入页销毁，回到分享面板（见 A3-返回键后.png）；面板未关闭）
+
+=== S4 二次进入（04:00，分享进程 pid 26931；词库 reuse，db_ready 53 ms）===
+（页面显示：词库状态：词库就绪（db_ready 相对 onSessionCreate 53 ms））
+
+=== S5 关闭按钮（04:02:57，pid 26931）===
+12-05 04:02:57.042  26931  26931 I A00001/LiteDict: share_close_click resultCode=CLOSE
+12-05 04:02:57.047  26931  26931 I A00001/LiteDict: share_on_session_destroy pid=26931
+（点"关闭"后整个分享面板关闭，回到宿主页）
+
+=== S6 PLAIN_TEXT 分享（04:03，分享进程 pid 28279）===
+12-05 04:03:26.890  28279  28279 I A00001/LiteDict: share_on_session_create pid=28279 want_type= want_uri=
+12-05 04:03:26.935  28279  28279 I A00001/LiteDict: share_abouttoappear_ms=45（相对 onSessionCreate）
+12-05 04:03:26.935  28279  28279 I A00001/LiteDict: share_db_preparing
+12-05 04:03:26.937  28279  28279 I A00001/LiteDict: share_fact want.type = （空）
+12-05 04:03:26.937  28279  28279 I A00001/LiteDict: share_fact want.uri = （空）
+12-05 04:03:26.947  28279  28279 I A00001/LiteDict: share_fact records.length = 1
+12-05 04:03:26.947  28279  28279 I A00001/LiteDict: share_fact record[0].utd = general.plain-text
+12-05 04:03:26.947  28279  28279 I A00001/LiteDict: share_fact record[0].content = paradigm
+12-05 04:03:26.947  28279  28279 I A00001/LiteDict: share_fact record[0].title = LiteDict 自测
+12-05 04:03:26.949  28279  28279 I A00001/LiteDict: share_db_ready_ms=59
+12-05 04:03:26.975  28279  28279 I A00001/LiteDict: share_firstframe_ms=85（onDidBuild + 1 tick）
+
+=== S7 首页不预热确认（04:03:58，新装首启，主进程 pid 32100）===
+12-05 04:03:58.352  32100  32100 I A00001/LiteDict: EntryAbility onCreate
+12-05 04:03:58.377  32100  32100 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 04:03:58.436  32100  32100 I A00001/LiteDict: loadContent pages/Index ok
+（无任何 db_provision / db_ready：首页预热已移除）
+
+=== S8 首启经分享进入（04:05，分享进程 pid 32280；主进程始终无 db 日志）===
+12-05 04:05:27.158  32280  32280 I A00001/LiteDict: share_on_session_create pid=32280 want_type= want_uri=
+12-05 04:05:27.192  32280  32280 I A00001/LiteDict: share_abouttoappear_ms=34（相对 onSessionCreate）
+12-05 04:05:27.192  32280  32280 I A00001/LiteDict: share_db_preparing
+12-05 04:05:27.201  32280  32280 I A00001/LiteDict: share_fact record[0].utd = general.text
+12-05 04:05:27.201  32280  32280 I A00001/LiteDict: share_fact record[0].content = paradigm
+12-05 04:05:27.219  32280  32280 I A00001/LiteDict: share_firstframe_ms=61（onDidBuild + 1 tick）
+12-05 04:05:27.242  32280  32280 I A00001/LiteDict: db_provision_ms=49 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 04:05:27.251  32280  32280 I A00001/LiteDict: db_open_ms=9 isReadOnly=true
+12-05 04:05:27.252  32280  32280 I A00001/LiteDict: share_db_ready_ms=94
+12-05 04:05:27.253  32280  32280 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+
+=== S9 两进程并发首启 R1（04:06:03–04:06:07，主 2810 / 分享 3014）===
+12-05 04:06:03.005   2810   2810 I A00001/LiteDict: index_open_dev_share_host
+12-05 04:06:05.225   2810   2810 I A00001/LiteDict: host_preheat_fired（主进程 ensureReady 已触发，不等待）
+12-05 04:06:05.262   2810   2810 I A00001/LiteDict: host_show_ok utd=general.text preheat=true
+12-05 04:06:05.286   2810   2810 I A00001/LiteDict: db_provision_ms=61 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 04:06:05.292   2810   2810 I A00001/LiteDict: db_open_ms=6 isReadOnly=true
+12-05 04:06:05.293   2810   2810 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 04:06:07.751   3014   3014 I A00001/LiteDict: share_on_session_create pid=3014 want_type= want_uri=
+12-05 04:06:07.791   3014   3014 I A00001/LiteDict: share_abouttoappear_ms=40（相对 onSessionCreate）
+12-05 04:06:07.791   3014   3014 I A00001/LiteDict: share_db_preparing
+12-05 04:06:07.793   3014   3014 I A00001/LiteDict: db_provision_ms=1 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 04:06:07.801   3014   3014 I A00001/LiteDict: db_open_ms=8 isReadOnly=true
+（R1 全程无 cleanup_tmp / db_prepare_failed / db_selfheal）
+
+=== S10 R2（04:06:36–04:06:38，主 3698 / 分享 3804）===
+12-05 04:06:36.312   3698   3698 I A00001/LiteDict: db_provision_ms=58 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 04:06:36.317   3698   3698 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 04:06:38.830   3804   3804 I A00001/LiteDict: db_provision_ms=3 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 04:06:38.839   3804   3804 I A00001/LiteDict: share_db_ready_ms=52
+12-05 04:06:38.839   3804   3804 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+
+=== S11 R3（04:06:57–04:06:59，主 4286 / 分享 4382）===
+12-05 04:06:57.344   4286   4286 I A00001/LiteDict: host_preheat_fired（主进程 ensureReady 已触发，不等待）
+12-05 04:06:57.392   4286   4286 I A00001/LiteDict: db_provision_ms=49 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 04:06:57.395   4286   4286 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 04:06:59.902   4382   4382 I A00001/LiteDict: db_provision_ms=2 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 04:06:59.912   4382   4382 I A00001/LiteDict: share_db_ready_ms=48
+12-05 04:06:59.912   4382   4382 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+
+面板侧系统日志摘录（SystemShare 目标扫描，03:57–03:58）：
+12-05 03:57:16.026   755  1008 W C01121/BMSQuery: bundle_data_mgr.cpp:QueryAbilityInfosV9:1119 no matching abilityInfo action:ohos.want.action.sendData uri:<private> type: userId:100
+12-05 03:58:15.391 22815 22815 I A07dfe/SystemShare: [AbilitiesCacheManager] Query abilities by summary {"general.text":1}, {}
+12-05 03:58:15.409 22815 22815 I A07dfe/SystemShare: [AbilitiesCacheManager] Query abilities done
+12-05 03:58:15.419 22815 22815 I A07dfe/SystemShare: [ERMSUtils] Filter [70]: 1 abilities
+12-05 03:58:15.463 22815 22815 I A07dfe/SystemShare: [ERMSUtils] Filter [70], result: 1 abilities
+12-05 03:58:15.464 22815 22815 I A07dfe/SystemShare: [ShareApplicationManager] Generated 2 apps
+12-05 03:58:15.415 22815 22815 I A07dfe/SystemShare: [AbilitiesCacheManager] Cache abilities done: ui[0], share[1], action[0], service[0]
+12-05 03:58:15.383 22815 22815 I A07dfe/SystemShare: [BaseViewStrategy] reset systemAvoidHeight 117 cutout top area height 42 hostWindowButtonsHeight 0
+12-05 03:58:15.387 22815 22815 I A07dfe/SystemShare: [BaseViewStrategy] current width vp 440
+12-05 03:58:15.388 22815 22815 I A07dfe/SystemShare: [BaseViewStrategy] initial window {"left":0,"top":0,"width":1320,"height":2232}
+12-05 03:58:15.410 22815 22815 I A07dfe/SystemShare: [BaseViewStrategy] sheet max height: 697

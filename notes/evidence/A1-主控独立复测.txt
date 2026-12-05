@@ -1,0 +1,60 @@
+# A1 主控独立复测 (2026-12-05 03:38)
+# 包: entry-default-unsigned.hap 84938714 字节; rawfile: 84631552 字节 sha256=b53e0c396f493cf678e9cfad3c035e9a65ac44989a5c921f2e5f1ea59097cf90
+# 设备: emulator  / 26  (API) / emulator 7.0.0.107(SP8DEVC00E999R4P11) 
+
+== 卸载重装 ==
+uninstall bundle successfully.
+AppMod finish
+== 第 1 次启动(首启落盘) ==
+  启动: TotalTime: 121 WaitTime: 129 
+  log | 03:38:43.316  6243  6243 I A00001/LiteDict: db_provision_ms=84 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+  log | 03:38:43.320  6243  6243 I A00001/LiteDict: db_open_ms=4 isReadOnly=true
+  log | 03:38:43.321  6243  6243 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+  log | 03:38:43.321  6243  6243 I A00001/LiteDict: index_ready state=2
+  设备端库: -rw-rw---- 1 20020064 20020064 84631552 2026-12-05 03:38 /data/app/el2/100/database/com.example.litedict/entry/rdb/ecdict.db
+  设备端 sha256: b53e0c396f493cf678e9cfad3c035e9a65ac44989a5c921f2e5f1ea59097cf90
+  落盘目录: -rw-rw---- 1 20020064 20020064 84631552 2026-12-05 03:38 ecdict.db;
+== 第 2 次启动(应复用) ==
+  启动: TotalTime: 86 WaitTime: 93 
+  log | 03:38:46.058  6501  6501 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+  log | 03:38:46.066  6501  6501 I A00001/LiteDict: db_open_ms=8 isReadOnly=true
+  log | 03:38:46.070  6501  6501 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+  log | 03:38:46.070  6501  6501 I A00001/LiteDict: index_ready state=2
+== 第 3 次启动 ==
+  启动: TotalTime: 94 WaitTime: 97 
+  log | 03:38:48.552  6608  6608 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+  log | 03:38:48.555  6608  6608 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+  log | 03:38:48.556  6608  6608 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+  log | 03:38:48.556  6608  6608 I A00001/LiteDict: index_ready state=2
+== 卸载重装后 0.2s 即杀(模拟落盘中途被杀), 查看目录, 再启动 ==
+uninstall bundle successfully.
+AppMod finish
+  被杀后目录: -rw-rw---- 1 20020064 20020064 70766592 2026-12-05 03:38 ecdict.db.6707.tmp;
+  启动: TotalTime: 110 WaitTime: 118 
+  log | 03:38:52.474  6833  6833 I A00001/LiteDict: cleanup_tmp ecdict.db.6707.tmp
+  log | 03:38:52.522  6833  6833 I A00001/LiteDict: db_provision_ms=48 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+  log | 03:38:52.525  6833  6833 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+  log | 03:38:52.526  6833  6833 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+  log | 03:38:52.526  6833  6833 I A00001/LiteDict: index_ready state=2
+  被杀后重启, 设备端 sha256: b53e0c396f493cf678e9cfad3c035e9a65ac44989a5c921f2e5f1ea59097cf90
+== 人工放置残留 .tmp 后启动(应被清理且不影响复用) ==
+  放置后目录: -rw-rw---- 1 20020064 20020064 84631552 2026-12-05 03:38 ecdict.db;
+  启动: TotalTime: 91 WaitTime: 94 
+  log | 03:38:55.379  6897  6897 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+  log | 03:38:55.382  6897  6897 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+  log | 03:38:55.382  6897  6897 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+  log | 03:38:55.383  6897  6897 I A00001/LiteDict: index_ready state=2
+  启动后目录: -rw-rw---- 1 20020064 20020064 84631552 2026-12-05 03:38 ecdict.db;
+== 进程 ==
+  pid=6897 com.example.litedict
+== 应用错误日志(E 级) ==
+  (以上为空即无错误)
+
+# ---- 主控注记(追加, 非脚本输出) ----
+# 1. 本文件为主控(调度方)用 /tmp 下的一次性脚本对子智能体交付物做独立复测的原始输出, 脚本不属交付物。
+# 2. 词库已换为正式库(tools/build_db.py 产物, sha256 b53e0c39…cf90), 包体 84,938,714 字节; 图标已换为设计成品。
+# 3. "落盘中途被杀"一项本轮真实命中: 0.2s 杀进程后留下 70,766,592 字节的半成品 ecdict.db.6707.tmp,
+#    下次启动 cleanup_tmp 清除 -> 重新 copy 48ms -> db_ready, 设备端 sha256 与 rawfile 一致。
+# 4. "人工放置残留 .tmp"一步未生效: hdc shell 用户对应用数据目录无写权限(touch 静默失败), 该步不作为证据;
+#    残留清理的证据以第 3 条真实命中的结果为准。
+# 5. 三次正常启动 TotalTime 121/86/94 ms(debug 包, x86 模拟器, 仅作回归对比)。

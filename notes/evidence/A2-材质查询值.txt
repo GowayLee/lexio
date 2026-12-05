@@ -1,0 +1,30 @@
+A2 探针 · 标题栏材质查询值（D 节首页任务实测）
+================================================
+
+采集方式：EntryAbility.onCreate 启动时读取并打 hilog（tag LiteDict，domain 0x0001），
+hdc shell hilog -r 清缓冲后冷启动，hdc shell hilog -x 导出抓取。
+
+设备：模拟器 Phone_700（x86）
+系统：emulator 7.0.0.107（SP8DEVC00E999R4P11），const.ohos.apiversion = 26
+
+启动日志原文（2026-12-05 05:09:40）：
+  05:09:40.602  A00001/LiteDict: uiMaterial_global_level=2
+  05:09:40.602  A00001/LiteDict: uiMaterial_immersive_supported=false
+  05:09:40.602  A00001/LiteDict: hds_material_types=[101]
+
+三值判读：
+1) uiMaterial.getGlobalMaterialLevel() = 2
+   （枚举 MATERIAL_LEVEL_ADAPTIVE；非 0 说明全局有自适应材质等级）
+2) uiMaterial.isImmersiveMaterialSupported() = false
+   —— 本模拟器不支持沉浸光感。HdsNavigation titleBar 的
+   systemMaterialEffect{materialType: ADAPTIVE, materialLevel: ADAPTIVE}
+   在此设备上不产生模糊/光感效果，标题栏区域呈全透明（页面底色直接透出），
+   与 DESIGN §8.3「无光感降级：标题栏透明、不补底色」的预期一致。
+   真机（沉浸光感可用）上预期表现为材质模糊，需真机复核。
+3) hdsMaterial.getSystemMaterialTypes() = [101]
+   （MaterialType.IMMERSIVE = 101；列表只含 IMMERSIVE 一项，不含 NONE=0 / ADAPTIVE=100）
+
+对照截图：
+- D-首页-上滑-浅.png：内容上滑穿过标题栏区域，标题栏全透明、无模糊、无底色，
+  内容在标题栏下沿（453px）被裁切，与搜索框无视觉重叠——即「无光感降级」的实拍表现。
+- D-首页-标题栏变体A-浅.png / D-首页-标题栏变体B-浅.png：静止态标题栏同样透明。

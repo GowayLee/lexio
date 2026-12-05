@@ -1,0 +1,104 @@
+12-05 03:15:22.921 14344 14344 I A00001/LiteDict: EntryAbility onCreate
+12-05 03:15:22.996 14344 14344 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 03:15:23.003 14344 14344 I A00001/LiteDict: EntryAbility onForeground
+12-05 03:15:23.056 14344 14344 I A00001/LiteDict: loadContent pages/Index ok
+12-05 03:15:23.259 14344 14344 I A00001/LiteDict: db_provision_ms=193 mode=copy size=84279296 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:15:23.266 14344 14344 I A00001/LiteDict: db_open_ms=7 isReadOnly=true
+12-05 03:15:23.268 14344 14344 E A00001/LiteDict: db_prepare_failed code=undefined message=DictDb 未就绪，无法查询：state=1
+12-05 03:15:23.268 14344 14344 I A00001/LiteDict: index_ready state=3
+12-05 03:15:40.836 14837 14837 I A00001/LiteDict: EntryAbility onCreate
+12-05 03:15:40.907 14837 14837 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 03:15:40.914 14837 14837 I A00001/LiteDict: EntryAbility onForeground
+12-05 03:15:40.979 14837 14837 I A00001/LiteDict: loadContent pages/Index ok
+12-05 03:15:40.989 14837 14837 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84279296 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:15:40.998 14837 14837 I A00001/LiteDict: db_open_ms=9 isReadOnly=true
+12-05 03:15:40.998 14837 14837 E A00001/LiteDict: db_prepare_failed code=undefined message=DictDb 未就绪，无法查询：state=1
+12-05 03:15:40.998 14837 14837 I A00001/LiteDict: index_ready state=3
+12-05 03:16:04.518 15352 15352 I A00001/LiteDict: EntryAbility onCreate
+12-05 03:16:04.531 15352 15352 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 03:16:04.534 15352 15352 I A00001/LiteDict: EntryAbility onForeground
+12-05 03:16:04.570 15352 15352 I A00001/LiteDict: loadContent pages/Index ok
+12-05 03:16:04.581 15352 15352 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84279296 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:16:04.584 15352 15352 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 03:16:04.585 15352 15352 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 03:16:04.585 15352 15352 I A00001/LiteDict: index_ready state=2
+12-05 03:16:24.797 15352 15352 I A00001/LiteDict: === A1-1 落盘目录探测（先建空库再列目录） ===
+12-05 03:16:24.835 15352 15352 I A00001/LiteDict: databaseDir=/data/storage/el2/database/entry
+12-05 03:16:24.835 15352 15352 I A00001/LiteDict:   /data/storage/el2/database/entry/rdb/probe_empty.db-wal  0 B
+12-05 03:16:24.835 15352 15352 I A00001/LiteDict:   /data/storage/el2/database/entry/rdb/probe_empty.db-shm  32768 B
+12-05 03:16:24.835 15352 15352 I A00001/LiteDict:   /data/storage/el2/database/entry/rdb/probe_empty.db  4096 B
+12-05 03:16:24.836 15352 15352 I A00001/LiteDict:   /data/storage/el2/database/entry/rdb/ecdict.db  84279296 B
+12-05 03:16:24.836 15352 15352 I A00001/LiteDict:   /data/storage/el2/database/entry/rdb/probe_empty.db-dwr  4096 B
+12-05 03:16:24.859 15352 15352 I A00001/LiteDict: （空库已删除）
+12-05 03:16:24.859 15352 15352 I A00001/LiteDict: === A1-2 落盘与打开 ===
+12-05 03:16:24.859 15352 15352 I A00001/LiteDict: 落盘目录：/data/storage/el2/database/entry/rdb
+12-05 03:16:24.859 15352 15352 I A00001/LiteDict: 库文件路径：/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:16:24.859 15352 15352 I A00001/LiteDict: 本轮落盘方式：reuse（copy=首次拷贝 / reuse=目标已存在直接用）
+12-05 03:16:24.859 15352 15352 I A00001/LiteDict: 落盘耗时：0 ms（打点 db_provision_ms）
+12-05 03:16:24.859 15352 15352 I A00001/LiteDict: 打开耗时：3 ms（打点 db_open_ms，isReadOnly=true）
+12-05 03:16:24.859 15352 15352 I A00001/LiteDict: 落盘文件大小：84279296 B，rawfile length=84279296 B，一致=true
+12-05 03:16:24.859 15352 15352 I A00001/LiteDict: 上次错误：（无）
+12-05 03:16:24.859 15352 15352 I A00001/LiteDict: === A1-3 sqlite 版本与 schema 版本 ===
+12-05 03:16:24.860 15352 15352 I A00001/LiteDict: SELECT sqlite_version() → 3.44.4
+12-05 03:16:24.860 15352 15352 I A00001/LiteDict: PRAGMA user_version → 1
+12-05 03:16:24.860 15352 15352 I A00001/LiteDict: meta 表（5 行）：
+12-05 03:16:24.860 15352 15352 I A00001/LiteDict:   entries = 770611
+12-05 03:16:24.860 15352 15352 I A00001/LiteDict:   forms = 82818
+12-05 03:16:24.860 15352 15352 I A00001/LiteDict:   gloss_pairs = 431334
+12-05 03:16:24.860 15352 15352 I A00001/LiteDict:   schema_version = 1
+12-05 03:16:24.860 15352 15352 I A00001/LiteDict:   source = ECDICT basic ecdict.csv (MIT)
+12-05 03:16:24.860 15352 15352 I A00001/LiteDict: === A1-4 查询基准（各 200 次） ===
+12-05 03:16:24.894 15352 15352 I A00001/LiteDict: query_ms kind=exact n=200 p50=0 p95=1 mean=0.170 min=0 max=13
+12-05 03:16:24.894 15352 15352 I A00001/LiteDict: Q(exact)  n=200  p50=0ms  p95=1ms  mean=0.17ms  min=0ms  max=13ms
+12-05 03:16:25.783 15352 15352 I A00001/LiteDict: query_ms kind=suggest n=200 p50=4 p95=6 mean=4.435 min=3 max=10
+12-05 03:16:25.783 15352 15352 I A00001/LiteDict: Q(suggest)  n=200  p50=4ms  p95=6ms  mean=4.43ms  min=3ms  max=10ms
+12-05 03:16:25.810 15352 15352 I A00001/LiteDict: query_ms kind=gloss n=200 p50=0 p95=1 mean=0.135 min=0 max=3
+12-05 03:16:25.810 15352 15352 I A00001/LiteDict: Q(gloss)  n=200  p50=0ms  p95=1ms  mean=0.14ms  min=0ms  max=3ms
+12-05 03:16:25.839 15352 15352 I A00001/LiteDict: query_ms kind=glossPrefix n=200 p50=0 p95=1 mean=0.140 min=0 max=4
+12-05 03:16:25.839 15352 15352 I A00001/LiteDict: Q(glossPrefix)  n=200  p50=0ms  p95=1ms  mean=0.14ms  min=0ms  max=4ms
+12-05 03:16:25.861 15352 15352 I A00001/LiteDict: query_ms kind=forms n=200 p50=0 p95=1 mean=0.110 min=0 max=4
+12-05 03:16:25.861 15352 15352 I A00001/LiteDict: Q(forms)  n=200  p50=0ms  p95=1ms  mean=0.11ms  min=0ms  max=4ms
+12-05 03:16:25.861 15352 15352 I A00001/LiteDict: === A1-5 只读模式写入测试 ===
+12-05 03:16:25.862 15352 15352 I A00001/LiteDict: 只读写入被拒绝：实际错误码 code=801，message=Capability not support.
+12-05 03:16:25.862 15352 15352 I A00001/LiteDict: readonly_write_rejected code=801 message=Capability not support.
+12-05 03:16:25.862 15352 15352 I A00001/LiteDict: === 自检结束 ===
+12-05 03:17:42.195 17099 17099 I A00001/LiteDict: EntryAbility onCreate
+12-05 03:17:42.214 17099 17099 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 03:17:42.216 17099 17099 I A00001/LiteDict: EntryAbility onForeground
+12-05 03:17:42.282 17099 17099 I A00001/LiteDict: loadContent pages/Index ok
+12-05 03:17:42.372 17099 17099 I A00001/LiteDict: db_provision_ms=79 mode=copy size=84279296 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:17:42.376 17099 17099 I A00001/LiteDict: db_open_ms=4 isReadOnly=true
+12-05 03:17:42.376 17099 17099 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 03:17:42.377 17099 17099 I A00001/LiteDict: index_ready state=2
+12-05 03:17:53.081 17367 17367 I A00001/LiteDict: EntryAbility onCreate
+12-05 03:17:53.091 17367 17367 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 03:17:53.097 17367 17367 I A00001/LiteDict: EntryAbility onForeground
+12-05 03:17:53.147 17367 17367 I A00001/LiteDict: loadContent pages/Index ok
+12-05 03:17:53.156 17367 17367 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84279296 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:17:53.159 17367 17367 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 03:17:53.160 17367 17367 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 03:17:53.160 17367 17367 I A00001/LiteDict: index_ready state=2
+12-05 03:18:12.169 17585 17585 I A00001/LiteDict: EntryAbility onCreate
+12-05 03:18:12.178 17585 17585 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 03:18:12.181 17585 17585 I A00001/LiteDict: EntryAbility onForeground
+12-05 03:18:12.229 17585 17585 I A00001/LiteDict: loadContent pages/Index ok
+12-05 03:18:12.241 17585 17585 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84279296 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:18:12.244 17585 17585 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 03:18:12.245 17585 17585 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 03:18:12.245 17585 17585 I A00001/LiteDict: index_ready state=2
+12-05 03:18:17.433 17972 17972 I A00001/LiteDict: EntryAbility onCreate
+12-05 03:18:17.446 17972 17972 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 03:18:17.454 17972 17972 I A00001/LiteDict: EntryAbility onForeground
+12-05 03:18:17.494 17972 17972 I A00001/LiteDict: loadContent pages/Index ok
+12-05 03:18:17.509 17972 17972 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84279296 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:18:17.514 17972 17972 I A00001/LiteDict: db_open_ms=5 isReadOnly=true
+12-05 03:18:17.521 17972 17972 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 03:18:17.521 17972 17972 I A00001/LiteDict: index_ready state=2
+12-05 03:18:22.637 18111 18111 I A00001/LiteDict: EntryAbility onCreate
+12-05 03:18:22.651 18111 18111 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 03:18:22.652 18111 18111 I A00001/LiteDict: EntryAbility onForeground
+12-05 03:18:22.690 18111 18111 I A00001/LiteDict: loadContent pages/Index ok
+12-05 03:18:22.699 18111 18111 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84279296 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:18:22.701 18111 18111 I A00001/LiteDict: db_open_ms=2 isReadOnly=true
+12-05 03:18:22.702 18111 18111 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 03:18:22.702 18111 18111 I A00001/LiteDict: index_ready state=2

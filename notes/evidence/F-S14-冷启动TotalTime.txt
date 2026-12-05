@@ -1,0 +1,6 @@
+S14 冷启动 TotalTime（模拟器 Phone_700，debug 包 85,509,774 B，2026-12-05）
+aa force-stop → aa start -a EntryAbility -b com.example.litedict -W，共 5 次：
+105 / 101 / 89 / 119 / 113 ms → 排序 89/101/105/113/119，中位 105 ms
+预算（真机口径）≤ 1500 ms；模拟器绝对值仅作回归对比。判定：PASS
+备注：aa start 的 -W 必须放在参数最后；-W 与 --ps 不能同用（-W 在前吞参数只报 WaitTime，
+--ps 后跟 -W 会打印 aa 帮助），见 F-aa参数坑.txt。

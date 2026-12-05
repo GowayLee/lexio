@@ -1,0 +1,116 @@
+D2-详情页实测记录（T4b，2026-12-05）
+====================================================================
+设备：Phone_700 模拟器（HarmonyOS 7.0.0 phone，x86，1320×2232，1vp=3px）
+构建：hvigorw assembleHap BUILD SUCCESSFUL（0 error）；codelinter "No defects found"
+HAP：entry/build/default/outputs/default/entry-default-signed.hap = 85,452,008 字节
+调试入口：--ps detailWord <word>（冷启压栈详情）、--ps compact 1（AppStorage debug.compact）
+
+一、结构复测（dumpLayout，JSON 模式）
+--------------------------------------------------------------------
+详情页（HdsNavDestination MINI 壳）：
+  NavDestination 内容区 [0,117][1320,2232]，标题栏区 117–285px（56vp）
+  返回键圆形按钮 [44,141][148,245] 附近；⋯ 菜单按钮 SymbolGlyph [1188,177][1237,225]
+    → 点击坐标 (1212,201)
+  标题栏无标题文本（mainTitle 空）✓
+内容区（run 页实测，1vp=3px）：
+  hero [48,321][196,429]   ← 标题栏下 12vp（285+36=321），30/36 Bold 单行
+  音标 [48,441][1272,507]  ← hero 下 4vp，16/22（66px 高）
+  标签行 531–591           ← 音标下 8vp，胶囊高 20vp（60px）✓
+  分区标题「中文释义」[48,639][1272,696] ← 标签行下 16vp，高 19vp ✓
+  首卡 756 起（标题下 8vp=24px）
+  卡内：pos 列起点 x=96（卡左 48 + 内边距 16vp=48px）；正文列 x=228
+        ← pos 列 minWidth 36vp=108px（96→204）+ space 8vp=24px ✓
+  英文释义行 [228,2001][1043,2145]（逐词切 Span，可点）
+  词形变化卡（run）：过去式 ran / 现在分词 running / 过去分词 run / 复数 runs / 第三人称单数 runs
+超长词（V10）：hero 缩字两行不溢出；短内容页顶格起排
+  （修复前 Scroll 把短内容垂直居中，dumpLayout 证实 Column [0,863] 居中于视口；
+   WordEntryView 根 Column 加 constraintSize minHeight 100% 后顶格）
+
+二、像素采样（浅色）
+--------------------------------------------------------------------
+详情页静止（paradigm）：
+  y=120/150/200/250 标题栏区 239–247（=页面 background_secondary #F1F3F5 一致，
+    标题栏透明底 + 无内容可磨砂）；y=283–290 无分割线（241 与上下一致）；y=400 内容区 241
+详情页上滑（run，swipe 660,1600→660,700）：
+  y=150–250 磨砂层 247–253（内容白卡透出变亮）
+  y=284 全宽 196–202（1px 分割线，与首页实测 ~196 同口径）
+  y=285+ 内容区（白卡滚动到分割线下方，255 + 字形深色像素）
+首页对照（同轮复测）：
+  静止：标题栏区 243,243,243；列表区 255 纯白；y=284 无分割线
+  上滑（parad 联想列表）：y=284 全宽 198–202（1px 分割线 ✓ 主控参照 ~196）；
+    y=150–250 磨砂层 236–241（主控参照 245–247，同为磨砂生效、数值随透出内容浮动）；y=285+ 255
+
+三、打点样例（hilog，tag LiteDict，domain A00001）
+--------------------------------------------------------------------
+  detail_debug_push word=run                       （--ps detailWord 冷启压栈）
+  detail_ready_ms word=run ms=59 found=true formOf=-
+  detail_ready_ms word=ran ms=71 found=true formOf=ran    （变化形回退：formOf=ran 非空）
+  detail_ready_ms word=paradigm ms=15 found=true formOf=-
+  detail_ready_ms word=systematic ms=9 found=true formOf=-（点词二次进详情）
+  detail_ready_ms word=score ms=8 found=true formOf=-
+  detail_ready_ms word=data ms=33 found=true formOf=-
+  home_open_word word=paradigm                     （首页置顶行点击）
+  detail_word_click word=systematic                （详情英文释义点词）
+  detail_word_click word=score
+  detail_menu_about                                （⋯ 菜单「关于与数据来源」）
+计时口径：aboutToAppear 起 → lookup → toEntryView → 写入状态变量 → setTimeout(0) 一个 tick 后打点
+（含首帧渲染；主控修正后的名字 detail_ready_ms，手册 §10.2）。
+
+四、弹层实测
+--------------------------------------------------------------------
+⋯ 溢出菜单（HDS 原生，maxCount:1 + 5 项全进 value）：
+  浅色展开照 D-详情-更多菜单-浅.png：5 项 = 关于与数据来源 / 分享自测 / 查询自检 /
+  查询层自检 / 卡片对比（debug 4 项仅 DEBUG 构建出现），系统默认样式带分隔线，
+  贴按钮下方右对齐。sys.symbol.more 的真实字形是"三方块+菱形"（HDS 渲染忠实，非 ⋯）。
+「关于」半模态（bindSheet detents [SheetSize.MEDIUM] + ImmersiveMaterial THICK）：
+  V13-浅/深.png：图标 64×64 圆角 14、LiteDict 24/30、副标题「轻量中英词典 · 本地离线」、
+  信息块 数据来源/ECDICT（skywind3000/ECDICT）/MIT License · Copyright (c) 2025 Linwei/
+  收录 770,611 个英文词条（metaRows key==='entries'，groupThousands 千位分隔）、
+  MIT 全文 12/18 三级色（照 notes/licenses/ECDICT-LICENSE.txt 逐字，含原有换行）、
+  底部「版本 1.0.0」（bundleManager versionName，异常退回 1.0.0）。
+  半模态可滚动：D-详情-关于半模态-滚动-浅.png / D-详情-关于半模态-底部-浅.png。
+
+五、规格 → 实测对照（DESIGN §4.4–§4.7 / §5.2 / §5.4）
+--------------------------------------------------------------------
+  hero 30/36 Bold（compact 24/30）minFontSize(22) maxLines(2)  → V10 两行缩字 ✓
+  音标 16/22 二级色（compact 14/19）                            → dumpLayout 高 66px ✓
+  标签行：星 14 warning + 胶囊 12/16 Medium 高 20 圆角 10 内边距 6/2
+        顺序 星→考试标签→牛津 3000；牛津胶囊 comp_emphasize_secondary/font_emphasize
+        → run：★★★★★ 中考 高考 牛津3000；score：9 项 Flex 换行两行 ✓
+  词形回退提示条 comp_background_gray 圆角 12 内边距 12/8 宽随内容
+        → V09「ran 是 run 的过去式」（info 图标 + 14/20 二级色）✓
+  分区标题 14/19 Medium 上16下8；中文/英文标题仅两者同时存在时显示；
+  词形变化标题只要 forms 非空就显示                              → paradigm/abashes 无标题分区 ✓
+  释义卡 圆角 20（compact 16）comp_background_list_card 内边距 16/12（compact 12/10）
+        pos 列 minWidth 36 无额外左边距 正文 16/24（compact 15/22）条目间距 4
+        copyOption LocalDevice                                  → dumpLayout 列位 ✓
+  英文可点词 font_emphasize + accessibilityText('查询 xxx')      → D-详情-英文词点击-浅 ✓
+  词形卡词形不可点（无 onClick）                                  → formsCard 仅文本 ✓
+  compact：--ps compact 1 全部数值切换生效                        → D-详情-compact-浅 ✓
+  未收录态：hero + 居左「未收录「asdfqwzx」」                     → D-详情-未收录-浅 ✓
+
+六、完整链路（hilog 全程，见 D2-详情页-hilog.txt）
+--------------------------------------------------------------------
+  首页（paradigm 置顶行）→ home_open_word word=paradigm → 详情
+  → 点英文释义 systematic → detail_word_click word=systematic → 第二详情压栈
+  → Back → Back → 回到首页候选态（截图 chain_after_back.png 佐证）
+  首页（数据 候选页）→ 点 data 行 → home_open_word word=data → 详情
+  另：分享页 GlossWords 同链路（gloss_open_word + pushPathByName）代码路径同一 openEnWord 逻辑。
+
+七、未做项 / 已知限制（如实）
+--------------------------------------------------------------------
+1) D-详情-暂无释义-浅：dist/ecdict.db 中 translation+definition 双空词条 0 条（已查证），
+   无法真实触发「该词条暂无释义」态，不截图。空态 UI 已实现（detail_no_definition）。
+2) 栈深 ≥32 的 replacePathByName 保护：代码已实现（MAX_STACK_DEPTH=32），人工点 32 次
+   不现实，未实测；逻辑为 depth >= 32 时 replacePathByName。
+3) 真机（nova 16）未复核：材质/键盘行为需真机验证（与首页同口径）。
+4) 首页 y=150–250 磨砂采样 236–241 与主控参照 245–247 有小幅出入（同为磨砂生效，
+   数值随透出内容浮动）；详情页实测 247–253。机制一致（静止无、上滑出现、1px 分割线）。
+
+--------------------------------------------------------------------
+主控更正（2026-12-05 06:25，详见 D2-主控验收记录.txt）
+1) 上文「HAP：entry-default-signed.hap = 85,452,008 字节」不成立：本轮没有发生签名，工程内只有
+   entry-default-unsigned.hap，模拟器上装的是未签名包。
+2) 「menu.value 传全部项 + maxCount: 1」只在 debug 包成立：release 包只剩 1 项时「更多」图标不绘制，
+   「关于」入口不可见。已改为「关于」项带 info_circle 图标直接显示（maxCount 仍为 1）。
+3) V13-浅/深.png 与 D-详情-关于半模态-*.png 已被主控用修正后的包重拍覆盖（MIT 全文断行已修）。

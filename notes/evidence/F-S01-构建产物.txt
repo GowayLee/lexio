@@ -1,0 +1,8 @@
+S01 构建与安装（2026-12-05，阶段 F T6）
+debug 构建：hvigorw assembleHap --mode module -p product=default → BUILD SUCCESSFUL
+  entry-default-unsigned.hap = 85,509,774 字节 = 81.51 MiB（预算 ≤ 85 MB MiB 口径
+  = 89,128,960 字节，余量约 3.49 MiB）→ 已装模拟器（hdc install -r 成功）
+release 构建：-p buildMode=release → BUILD SUCCESSFUL（仅编译验证，未装机）
+  entry-default-unsigned.hap = 85,134,166 字节 = 81.17 MiB
+  （构建完已重建 debug 并重新装机）
+codelinter entry/src/main/ets：No defects found（0 缺陷）

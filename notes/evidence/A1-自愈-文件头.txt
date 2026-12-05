@@ -1,0 +1,22 @@
+=== A1 自愈验证：模拟文件头损坏（覆写前 100 字节 0xFF）===
+时间：2026-12-05 03:48（模拟器 Phone_700）
+操作：DevQueryCheck 点'模拟文件头损坏'→ aa force-stop → 重启 → 日志如下 → sha256 复核
+预期：长度校验通过（长度未变）→ 打开成功但 user_version/meta 读不出 → 版本校验失败 → 自愈重拷
+
+12-05 03:48:18.483 15258 15258 I A00001/LiteDict: devtest_corrupt header path=/data/storage/el2/database/entry/rdb/ecdict.db wrote=100
+12-05 03:48:20.828 15705 15705 I A00001/LiteDict: EntryAbility onCreate
+12-05 03:48:20.862 15705 15705 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 03:48:20.869 15705 15705 I A00001/LiteDict: EntryAbility onForeground
+12-05 03:48:20.905 15705 15705 I A00001/LiteDict: loadContent pages/Index ok
+12-05 03:48:20.914 15705 15705 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:48:20.916 15705 15705 I A00001/LiteDict: db_open_ms=2 isReadOnly=true
+12-05 03:48:20.928 15705 15705 E A00001/LiteDict: db_prepare_failed code=undefined message=版本不一致：user_version=-1 meta.schema_version=
+12-05 03:48:20.928 15705 15705 I A00001/LiteDict: db_selfheal_begin reason=code=undefined message=版本不一致：user_version=-1 meta.schema_version=
+12-05 03:48:20.980 15705 15705 I A00001/LiteDict: db_provision_ms=46 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:48:20.981 15705 15705 I A00001/LiteDict: db_open_ms=1 isReadOnly=true
+12-05 03:48:20.982 15705 15705 I A00001/LiteDict: db_selfheal_ok
+12-05 03:48:20.982 15705 15705 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 03:48:20.982 15705 15705 I A00001/LiteDict: index_ready state=2
+
+恢复后文件哈希：
+b53e0c396f493cf678e9cfad3c035e9a65ac44989a5c921f2e5f1ea59097cf90  /data/app/el2/100/database/com.example.litedict/entry/rdb/ecdict.db（== rawfile 官方库哈希）

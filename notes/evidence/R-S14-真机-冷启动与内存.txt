@@ -1,0 +1,34 @@
+=== 真机 nova 16（EMA-AL10，HarmonyOS 7.0.0.111 API 26，1280x2800@120Hz）T6 真机口径 ===
+日期：2026-12-05 10:03–10:06，debug signed 包（85,561,872 B，签名身份 default_LiteDict_WPeh…）
+
+--- 冷启动 TotalTime（aa start -W，-W 必须放参数最后；-W 放前面报 10103101 隐式启动失败） ---
+133 / 183 / 143 ms → 中位 143 ms（预算 ≤1500 ✅）
+注：真机为真实 ARM 执行，且首启词库已落盘（reuse 路径）。
+
+--- S16 内存（hidumper --mem，Total 列 = PSS 口径 kb） ---
+idle（冷启静置）:      Total 40,445 kB ≈ 39.5 MB（ark ts heap 5,942 / native heap 19,762）
+autoDetail 200 后平台期: 55,337 → 55,967 → 56,047 kB ≈ 54.7–54.7 MB（三次静置复测，稳定不增长）
+PSS 差: +15,602 kB ≈ +15.6 MB → **预算"前后差 ≤20 MB 真机口径达标" ✅**
+autoDetail 用时: begin 10:04:13 → end 10:04:27（14 s，done=200 timeout=0，无 crash）
+
+--- 详情页数据就绪（detail_ready_ms，n=200） ---
+p50=17 / p95=37 / max=74 ms（预算 ≤50 按 p95 ✅）
+
+--- 分享链路（宿主页 DevShareHost → 分享（TEXT）→ 面板 → LiteDict → 嵌入页） ---
+share_db_ready_ms=102；share_state state=SINGLE text=paradigm；share_first_result_ms=104（预算 ≤800 ✅）
+S12 关闭 → :share 进程退出（ps -ef 仅剩主进程）✅
+
+--- 真机特有发现（与模拟器差异） ---
+1. 分享面板首屏方式区直接渲染 LiteDict 条目（Button 'LiteDict, 查词典'）——模拟器首屏只有 Huawei Share + All；
+   "划词→分享→看释义 ≤3 步"在真机达成（分享 → 点首屏 LiteDict → 嵌入页）。截图 R-分享-面板首屏-三方入口-深.png
+2. aa start -W 须放参数最后（与手册一致），置于 -a/-b 前会报 10103101 且系统弹"暂无可用打开方式"残留弹窗。
+
+--- 补充（10:10–10:12） ---
+帧率（SP_daemon -N 20 -c -g -f -r，20s 滑动采样）：20 个窗口中 1 个报 fps=25（计数口径受限，其余窗口 0）；
+fpsJitters 24 个样本全部 ≤11.1 ms（≈90Hz 帧间隔稳定），**0 个 >100ms 卡顿 → 预算"输入期间无 >100ms 卡顿"真机达标**。
+证据：R-S14-真机-SPdaemon-fps.txt
+
+边缘返回手势（uinput -T 左缘 x=4 慢滑注入）：详情页(par) → 回首页联想列表（搜索框与列表保留）✅
+证据：R-边缘返回-详情回首页-深.png（R-详情-par-深.png 为滑前详情页）
+注：冷启直达详情（--ps detailWord）单页栈时边缘返回=退出应用，与返回键一致，行为正确。
+（10:10 一次"退到桌面"为用户本人手动按返回，非软件行为，已由用户澄清。）

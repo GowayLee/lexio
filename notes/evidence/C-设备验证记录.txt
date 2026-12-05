@@ -1,0 +1,97 @@
+阶段 C(查询层)设备验证记录
+日期:2026-12-05  环境:Phone_700 模拟器(HarmonyOS 7.0.0,x86,API 26),hdc 127.0.0.1:5555
+执行:阶段 C 子智能体
+
+== 1. 构建 ==
+命令:hvigorw assembleHap --mode module -p product=default(工程根 ~/00-workspace/hm/lite-dict/LiteDict)
+结果:BUILD SUCCESSFUL,error 0;ArkTS warning 80 条(全部为"Function may throw exceptions"提示级,
+  与既有文件同款;本次新增文件 DevRepoCheck/DumpShape/DictText/DictParse 0 条,DictRepository 35 条)
+codelinter entry/src/main/ets:No defects found(0 缺陷)
+HAP:entry-default-unsigned.hap = 85,178,530 字节(合并前基线约 85,013,753 B,+0.19%,主要是 DevCases 223 条
+  与自检页代码;手册预算 ≤85 MB,按 10^6 口径为 85.18 MB,如实记录,由主控判定口径)
+真机签名:未做(任务书禁止 signature generate;模拟器装 unsigned HAP 正常)
+
+== 2. 安装与启动 ==
+hdc install -r <hap> → install bundle successfully
+直达自检页:hdc shell aa start -a EntryAbility -b com.example.litedict --ps debugPage repo
+词库:reuse 模式(84,631,552 B),db_open_ms=4-5,db_ready user_version=1 meta_rows=5
+
+== 3. 黄金集(19/19 全部 PASS) ==
+入口:自检页「① 黄金集」按钮;日志 tag LiteDict,前缀 repo_gold
+S03 lookup('paradigm') 命中                       PASS
+S03 lookup('Protocol') 命中(大小写无关)           PASS
+S03 lookup('well-known') 命中                     PASS
+S03 lookup("don't") 命中(撇号保留)               PASS
+S03 lookup('hello-world') 命中 hello world(-换空格) PASS
+S04 ran → run(过去式,hit=ran)                    PASS
+S04 children → child(复数)                        PASS
+S04 happier → happy(比较级)                       PASS
+S04 better 不跳转(entry 就是 better,formOf 为空)  PASS
+S08 zzzzqqqq 未收录                               PASS
+S08 asdfqwzx 未收录                               PASS
+S05 searchHome('par') 置顶 par,联想 parent/party 开头,总行数 12 ≤ 12   PASS
+S07 searchHome('老师') 首位 teacher(词频优先)      PASS
+S07 searchHome('漂亮') 首位 pretty(「漂亮的」补偿)  PASS
+S07 searchHome('数据') prefixTerms 含 数据库        PASS
+S06 toEntryView(paradigm):音标 ˈpærədaim / collins=1 / ky考研+greGRE / 复数 paradigms   PASS
+8.5 resolveText('take off') → SINGLE              PASS
+8.5 resolveText(链接文本) → UNSUPPORTED            PASS
+8.5 resolveText('ran went gone') → LIST 且 3 条    PASS
+截图:notes/evidence/C-自检页.png
+
+== 4. 延迟基准(模拟器 x86,仅作回归参考;真机口径预算见括号) ==
+【SQL 级(pages/DevQueryCheck 自动跑,各 200 次,毫秒)】
+kind=exact(Q1 主键精确)      n=200  p50=0  p95=1  mean=0.130  min=0  max=5   (精确查询 p95 ≤ 10ms ✓)
+kind=suggest(Q2 2字符前缀 co) n=200  p50=4  p95=6  mean=4.380  min=3  max=11  (前缀联想 p95 ≤ 20ms ✓)
+kind=gloss(Q3 中文候选)       n=200  p50=0  p95=1  mean=0.120  min=0  max=3
+kind=glossPrefix(Q4 中文前缀) n=200  p50=0  p95=1  mean=0.150  min=0  max=3
+kind=forms(Q5 词形回退)       n=200  p50=0  p95=1  mean=0.110  min=0  max=3
+
+【端到端(store/DictRepository 完整链路,含归一化/跳原形/解析,自检页「② 延迟基准」按钮)】
+query_ms kind=lookup        n=200 p50=0   p95=1   max=6    (轮换 paradigm/Protocol/well-known/don't/hello-world/ran/children/happier/actioned/zzzzqqqq)
+query_ms kind=suggest       n=200 p50=3   p95=5   max=11   (轮换 co/pa/pr/re/in)
+query_ms kind=gloss         n=200 p50=0   p95=1   max=4    (轮换 老师/漂亮/数据/手机/瀑布)
+query_ms kind=prefix        n=200 p50=0   p95=1   max=6    (轮换 数据/学/电/水/跑)
+query_ms kind=home          n=200 p50=1   p95=3   max=10   (searchHome 轮换 par/pa/老师/漂亮/数据)
+query_ms kind=resolveShort  n=50  p50=2   p95=4   max=7    (resolveText('ran went gone'))
+query_ms kind=resolveLong   n=50  p50=100 p95=120 max=125  (resolveText 2000 字符长文本;分享页首条 ≤800ms ✓ 富余)
+说明:lookup p50=0 是 Date.now() 毫秒精度下四舍五入所致(SQL 级 mean 0.13ms);详情页数据就绪 ≤50ms 与
+  输入到联想刷新 ≤100ms 两项依赖页面打点,属阶段 D,本轮未测。
+
+== 5. 对照数据(223 条,分批输出) ==
+用例:tools/dump_cases.json(lookup 73 / view 30 / home 52 / resolve 68),设备端表由
+  node tools/gen_dev_cases.js 重新生成(223 条)。
+分批原因:hilog 为环形缓冲,一次输出 223 条会挤掉早期行。
+分批方法:自检页「③ 对照数据 n/15」按钮每按一次输出一批(15 条,最后一批 13 条),页面内计数自动推进;
+  每批流程:hdc shell hilog -r 清空 → uitest uiInput click 965 618 → 等 4 秒 → hdc shell hilog -x > batch_N.txt;
+  15 批全部成功(begin 计数 15×14+13=223,end=223),cat batch_*.txt 拼接为完整日志(1,437,556 字节)。
+自检页按钮坐标(1287×2424 布局,uitest dumpLayout):
+  ① 黄金集 [0,552][312,684] 中心(156,618)
+  ② 延迟基准 [348,552][697,684] 中心(522,618)
+  ③ 对照数据 [733,552][1198,684] 中心(965,618)
+  重置 [1234,552][1320,684](批导出失败整批重跑用)
+比对命令与输出:
+  $ cd ~/00-workspace/hm/lite-dict
+  $ python3 -I tools/compare_dump.py dist/ecdict.db tools/dump_cases.json notes/evidence/C-设备对照-hilog.txt
+  对照用例 223 条:一致 223,不一致 0,缺失 0
+  结论:全部一致 ✅
+  退出码 0
+完整原始日志:notes/evidence/C-设备对照-hilog.txt(主控可独立重跑上述命令复核)
+
+== 6. 首页入口 ==
+临时首页(临时占位,debug 构建)新增「查询层自检」按钮([480,1367][840,1511],仅 BuildProfile.DEBUG 可见),
+点击后 logInfo index_open_dev_repo_check,router.pushUrl 到 pages/DevRepoCheck,截图确认到达:
+notes/evidence/C-首页入口.png
+
+== 7. 意外事件与处理(如实记录) ==
+首轮分批试点时,应用仍停留在 DevQueryCheck 页(--ps debugPage query 跑完 SQL 基准后未重启),
+误把「对照数据」坐标点在其破坏实验按钮上,触发了"模拟文件头损坏"(覆写库文件前 100 字节 0xFF)。
+处理:aa force-stop 后重启 → DictDb 打开成功但 PRAGMA user_version 读到 -1 → 版本校验失败 →
+自愈路径自动删库重拷(db_provision_ms=76 mode=copy)→ db_ready,查询层全部验证在自愈后的库上完成。
+这同时意外实测了 DictDb 的自愈链路(证据:本文件 + C-设备对照-hilog.txt 同批日志);另见 API_NOTES 10.3。
+
+== 8. 未测 / 说明 ==
+- 真机(nova 16)未测:任务书禁止签名相关操作,真机需 signed 包;模拟器数据仅作回归参考,真机复测留主控安排。
+- 详情页数据就绪 ≤50ms、输入到联想列表刷新 p95 ≤100ms:依赖阶段 D 页面打点,本轮未测。
+- VALIDATION.md 本轮未改(按任务书由主控统一维护);结论均在本文件。
+- 手册/工具未改;compare_dump.py、oracle_query.py、dump_cases.json 均为主控维护版本。

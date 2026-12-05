@@ -1,0 +1,85 @@
+D2-主控验收记录（详情页 T4b，2026-12-05 06:10–06:25，主控独立复核）
+====================================================================
+设备：Phone_700 模拟器（1320×2232，1vp=3px），系统语言英文
+对象：pages/WordDetail.ets、view/WordEntryView.ets、view/TagRow.ets、pages/Index.ets、
+      pages/GlossWords.ets、entryability/EntryAbility.ets、text/DictParse.ets、string.json
+结论：T4b 交付的详情页功能与视觉均符合 DESIGN / 手册；主控复核时发现 4 处问题并亲自修正，
+      修正后 debug 包与 release 包分别装机复测通过。真机仍未复核（设备不在线）。
+
+一、对 T4b 汇报口径的更正
+--------------------------------------------------------------------
+1) D2-详情页实测记录.txt 第 5 行「HAP：entry-default-signed.hap = 85,452,008 字节」不成立：
+   工程内只有 entry-default-unsigned.hap（未签名），build-profile.json5 的 signingConfigs 为空，
+   ~/.ohos/config/ 无新文件，devecocli auth status = Not logged in。本轮从未发生签名，
+   模拟器上装的一直是未签名包。数字 85,452,008 无法在工程内对应到任何现存文件，按失实处理。
+2) D2 记录与 API_NOTES §10.5 把「menu.value 传全部项 + maxCount: 1」写成稳定可用，只在 debug 包成立
+   （见下文二·1）。
+
+二、主控修正 4 处（均已改码、重建、装机复测）
+--------------------------------------------------------------------
+1) 【release 包「关于」入口不可见】HDS 标题栏菜单项没有图标时不绘制；release 构建只剩「关于与数据来源」
+   1 项，HDS 不生成溢出「更多」图标，标题栏右侧只剩一个 40×40vp 的透明 Button。
+   证据：D2-主控-release-详情-透明按钮缺陷-浅.png —— 标题栏右侧按钮区 [1080,110]-[1320,280]
+   深色像素（灰度<120）0 个（debug 同区域 327 个）；点击该区域会直接打开「关于」半模态
+   （即入口存在但完全不可见，用户无从发现）。
+   修正：「关于」项加 icon: sys.symbol.info_circle，maxCount 保持 1。
+   复测：release 包 ⓘ 图标可见（同区域深色像素 1039 个），点击直达半模态
+   （D2-主控-release-详情-修复后-浅.png、D2-主控-release-关于面板-浅.png）。
+   debug 包形态不变：仍是「更多」图标 → 5 项下拉（value.length > maxCount 时 HDS 把全部项收进溢出菜单）。
+   另测 maxCount: 0 —— 整个菜单消失（HdsMenuNode 不出现），不可用。
+   设计裁定：正式包标题栏右侧 = ⓘ 直达「关于与数据来源」（单菜单项不再绕一层菜单）；DESIGN §5.2 已同步。
+2)【无标签词条多出 8vp 空隙】TagRow 无内容时 build 为空但自定义组件节点仍在，
+   外层固定 .margin({ top: 8 }) 照常占位。证据（dumpLayout，词 xenon：collins 0 / oxford 0 / tag 空）：
+   修前 音标 [48,441][1272,507] → 「中文释义」[48,579] 间距 72px = 24vp（应为 16vp）
+        D2-主控-无标签词间距-修前-layout.json
+   修后 音标底 507 → 「中文释义」[48,555] 间距 48px = 16vp
+        D2-主控-无标签词间距-修后-layout.json
+   修正：WordEntryView.hasTagRow()，margin top 改为有标签 8 / 无标签 0。有标签词条不受影响
+   （run：音标底 507 → 标签行 531 = 8vp；标签行底 591 → 「中文释义」639 = 16vp）。
+3)【关于面板 MIT 全文断行参差】string.json 的 about_license_full 照抄 LICENSE 文件，带 20 个硬换行，
+   12fp 正文里每行再折一次，出现「…to any person / obtaining a copy / of this software…」碎行。
+   修正：按空行分段、段内合并为单行（5 段，词句未改），段间保留空行。
+   复测：V13-浅.png / V13-深.png / D-详情-关于半模态-底部-浅.png（主控重拍，覆盖 T4b 旧图）
+        与 D2-主控-关于面板-MIT全文断行修复-浅.png。
+4)【死代码】WordDetail.build() 的 Stack 里残留 bindMenu 方案的 1×1 锚点 Column
+   （dumpLayout 可见 Column [1269,303] 3×3），已删除；文件头注释同步改为现行方案。
+
+重建后检查：hvigorw assembleHap BUILD SUCCESSFUL；codelinter entry/src/main/ets → No defects found。
+HAP（entry/build/default/outputs/default/entry-default-unsigned.hap）：
+  debug 85,449,166 字节（sha256 前 16 位 b00b172ab93376ab）
+  release 85,110,169 字节（-p buildMode=release；验证后已恢复 debug 构建，产物目录现为 debug 包）
+  预算 85 MiB = 89,128,960 字节，debug 包占 95.7%。
+
+三、主控独立复测（修正后的 debug 包）
+--------------------------------------------------------------------
+冷启动 --ps detailWord run 的标题栏：TitleBar [0,117][1320,285]（状态栏 39 + 标题行 56vp）
+  返回键 Button [48,141] 40×40vp；HdsMenuNode [1152,117] 40×56vp 内 Button [1152,141] 40×40vp
+  + SymbolGlyph 24×24vp。静止时无分割线节点着色（Divider 节点在 y=284，透明）。
+paradigm 详情各元素（px）：
+  hero [48,321][456,429] 30/36 Bold   音标 [48,441] 高 66 = 22vp（hero 下 4vp）
+  标签行 [48,531] 高 60 = 20vp（音标下 8vp）：星 SymbolGlyph 14×14、考研 [109,531] 36×20vp、GRE [236,531]
+  「中文释义」[48,639] 高 57 = 19vp（标签行下 16vp）  首卡 [48,720] 高 144 = 48vp（标题下 8vp；12+24+12）
+  卡内 pos [96,756] 宽 108 = 36vp；正文列 x=228（36 + 8vp 间距）
+  「英文释义」[48,912]；英文卡 [48,993] 高 372（两行释义各 2 行，行距 4vp）
+  「词形变化」[48,1413]；词形卡 [48,1494]
+score 详情标签行：Flex [48,531] 高 138 = 46vp（两行 20 + 行距 6），★×4 + 中考…托福 + GRE 换行后 牛津 3000
+  （D2-主控-score-标签换行-浅.png）；systematic：★×2 + 高考 四级 六级 考研 雅思 托福 单行
+  （D2-主控-链路-英文词点击后-systematic-浅.png）。
+词形回退：--ps detailWord anesthetised → hero「anesthetise」+ 提示条
+  「anesthetised 是 anesthetise 的过去式 / 过去分词」Row [48,465][1107,573] 宽随内容
+  （浅色 D-首页-anesthetised-浅.png 为首页；深色紧凑 D2-主控-anesthetised-深色紧凑.png）。
+上滑（score，swipe 660,1700→660,600）：y=150–283 磨砂层（行均值 248–250，卡片透出变亮），
+  y=284 全宽 1px 分割线（min 194 / max 203），y≥285 内容区。与首页同机制（DESIGN §8.3）。
+链路（hilog，tag LiteDict）：
+  home_search_ms kind=search ms=62                      （--ps homeInput paradigm 冷启后首次搜索）
+  home_open_word word=paradigm → detail_ready_ms word=paradigm ms=42 found=true formOf=-
+  detail_word_click word=systematic → detail_ready_ms word=systematic ms=10 found=true formOf=-
+  Back ×2 后回到首页候选态（SearchField 仍为 paradigm，置顶行在）
+  T4b 自报同口径数值：15 / 9 / 8 / 33 / 59 / 71 ms，量级一致。
+
+四、未验证项（如实）
+--------------------------------------------------------------------
+1) 真机（nova 16）未连接：沉浸光感材质、标题栏按压态、系统返回手势均未在真机复核。
+2) 「该词条暂无释义」空态：库内 translation 与 definition 同时为空的词条为 0，无法真实触发（UI 已实现）。
+3) 栈深 ≥32 改 replacePathByName 的保护：未实测。
+4) release 包只验证了「首页 → 搜索 → 详情 → ⓘ → 关于面板」这一条链路（release 不认调试启动参数）。

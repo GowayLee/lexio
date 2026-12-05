@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Lexio 应用图标 · 黑底黄子:黄「文 A」+ 闪电竖贯,交叠处以镂空缝分隔(2026-12-05 定稿)
+       字形为 NotoSansCJK-Bold 轮廓内嵌,自包含;满幅方形,由系统/商店自行裁角 -->
+  <defs>
+    <!-- 全画布共享同一纵向渐变:各黄色元素明暗一致 -->
+    <linearGradient id="y" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE14D"/>
+      <stop offset="1" stop-color="#FFB800"/>
+    </linearGradient>
+    <!-- 镂空缝:闪电外扩 21px 挖穿下层字形,透出背景 -->
+    <mask id="gaps" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <path d="M 470 85 L 660 85 L 595 385 L 690 425 L 410 900 L 505 530 L 410 530 Z"
+            fill="#000000" stroke="#000000" stroke-width="42" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" fill="#000000"/>
+  <g fill="url(#y)">
+    <g mask="url(#gaps)">
+      <path d="M412 822C435 779 458 722 469 681H44V564H202C256 423 326 302 416 202C312 121 182 64 25 25C49 -3 85 -59 98 -88C259 -41 394 26 505 116C611 27 740 -39 898 -81C916 -48 952 4 979 31C828 65 702 125 598 204C687 301 755 420 806 564H960V681H524L609 708C597 749 567 813 540 860ZM507 286C430 365 370 459 326 564H672C631 454 577 362 507 286Z" transform="translate(93.4 664.7) scale(0.395570 -0.395570)"/>
+      <path d="M-4 0H146L198 190H437L489 0H645L408 741H233ZM230 305 252 386C274 463 295 547 315 628H319C341 549 361 463 384 386L406 305Z" transform="translate(607.5 686.0) scale(0.469636 -0.469636)"/>
+    </g>
+    <path d="M 470 85 L 660 85 L 595 385 L 690 425 L 410 900 L 505 530 L 410 530 Z"/>
+  </g>
+</svg>

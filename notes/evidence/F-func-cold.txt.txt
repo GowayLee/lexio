@@ -1,0 +1,12 @@
+12-05 09:09:58.249  1365  1365 I A04223/SCBMain: get app name: LiteDict
+12-05 09:09:58.249  1365  1365 I A04223/SCBMain: setLabel, label:LiteDict
+12-05 09:09:58.354 19824 19824 I A00001/LiteDict: uiMaterial_global_level=2
+12-05 09:09:58.354 19824 19824 I A00001/LiteDict: uiMaterial_immersive_supported=false
+12-05 09:09:58.354 19824 19824 I A00001/LiteDict: hds_material_types=[101]
+12-05 09:09:58.354 19824 19824 I A00001/LiteDict: EntryAbility onCreate
+12-05 09:09:58.367 19824 19824 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 09:09:58.372 19824 19824 I A00001/LiteDict: EntryAbility onForeground
+12-05 09:09:58.408 19824 19824 I A00001/LiteDict: loadContent pages/Index ok
+12-05 09:09:58.429 19824 19824 I A00001/LiteDict: db_provision_ms=1 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 09:09:58.441 19824 19824 I A00001/LiteDict: db_open_ms=12 isReadOnly=true
+12-05 09:09:58.442 19824 19824 I A00001/LiteDict: db_ready user_version=1 meta_rows=5

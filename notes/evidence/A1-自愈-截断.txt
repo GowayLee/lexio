@@ -1,0 +1,35 @@
+=== A1 自愈验证：模拟库文件被截断（截到 1KB）===
+时间：2026-12-05 03:47–03:48（模拟器 Phone_700，正式库 84,631,552 B）
+操作：DevQueryCheck 点'模拟库文件被截断'→ aa force-stop → 重启 → 日志如下 → sha256 复核
+
+12-05 03:47:48.561 15023 15023 I A00001/LiteDict: devtest_corrupt truncate path=/data/storage/el2/database/entry/rdb/ecdict.db size=1024
+12-05 03:47:50.939 15258 15258 I A00001/LiteDict: EntryAbility onCreate
+12-05 03:47:50.953 15258 15258 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 03:47:50.959 15258 15258 I A00001/LiteDict: EntryAbility onForeground
+12-05 03:47:51.004 15258 15258 I A00001/LiteDict: loadContent pages/Index ok
+12-05 03:47:51.014 15258 15258 E A00001/LiteDict: db_prepare_failed code=undefined message=落盘文件长度不一致：file=1024 raw=84631552
+12-05 03:47:51.014 15258 15258 I A00001/LiteDict: db_selfheal_begin reason=code=undefined message=落盘文件长度不一致：file=1024 raw=84631552
+12-05 03:47:51.088 15258 15258 I A00001/LiteDict: db_provision_ms=71 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:47:51.090 15258 15258 I A00001/LiteDict: db_open_ms=2 isReadOnly=true
+12-05 03:47:51.090 15258 15258 I A00001/LiteDict: db_selfheal_ok
+12-05 03:47:51.090 15258 15258 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 03:47:51.091 15258 15258 I A00001/LiteDict: index_ready state=2
+
+关键日志原文：
+12-05 03:47:51.014 15258 15258 E A00001/LiteDict: db_prepare_failed code=undefined message=落盘文件长度不一致：file=1024 raw=84631552
+12-05 03:47:51.014 15258 15258 I A00001/LiteDict: db_selfheal_begin reason=code=undefined message=落盘文件长度不一致：file=1024 raw=84631552
+12-05 03:47:51.088 15258 15258 I A00001/LiteDict: db_provision_ms=71 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:47:51.090 15258 15258 I A00001/LiteDict: db_selfheal_ok
+12-05 03:47:51.090 15258 15258 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 03:48:16.329 15258 15258 I A00001/LiteDict: 落盘耗时：71 ms（打点 db_provision_ms）
+
+恢复后文件哈希：
+b53e0c396f493cf678e9cfad3c035e9a65ac44989a5c921f2e5f1ea59097cf90  /data/app/el2/100/database/com.example.litedict/entry/rdb/ecdict.db（== rawfile 官方库哈希）
+
+=== 回归：卸载重装 → 首启 copy → 重启 reuse（2026-12-05 03:47:16 / 03:47:28）===
+12-05 03:47:16.530 14957 14957 I A00001/LiteDict: db_provision_ms=54 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:47:16.533 14957 14957 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 03:47:16.533 14957 14957 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 03:47:28.114 15023 15023 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 03:47:28.117 15023 15023 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 03:47:28.118 15023 15023 I A00001/LiteDict: db_ready user_version=1 meta_rows=5

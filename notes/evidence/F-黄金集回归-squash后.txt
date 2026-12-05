@@ -1,0 +1,21 @@
+12-05 09:20:17.138 31620 31620 I A00001/LiteDict: === ① 黄金集 ===
+12-05 09:20:17.139 31620 31620 I A00001/LiteDict: repo_gold PASS S03 lookup('paradigm') 命中
+12-05 09:20:17.139 31620 31620 I A00001/LiteDict: repo_gold PASS S03 lookup('Protocol') 命中（大小写无关）
+12-05 09:20:17.140 31620 31620 I A00001/LiteDict: repo_gold PASS S03 lookup('well-known') 命中
+12-05 09:20:17.141 31620 31620 I A00001/LiteDict: repo_gold PASS S03 lookup("don't") 命中（撇号保留）
+12-05 09:20:17.141 31620 31620 I A00001/LiteDict: repo_gold PASS S03 lookup('hello-world') 命中 hello world（- 换空格）
+12-05 09:20:17.142 31620 31620 I A00001/LiteDict: repo_gold PASS S04 ran → run（过去式，hit=ran）
+12-05 09:20:17.146 31620 31620 I A00001/LiteDict: repo_gold PASS S04 children → child（复数）
+12-05 09:20:17.146 31620 31620 I A00001/LiteDict: repo_gold PASS S04 happier → happy（比较级）
+12-05 09:20:17.147 31620 31620 I A00001/LiteDict: repo_gold PASS S04 better 不跳转（entry 就是 better，formOf 为空）
+12-05 09:20:17.147 31620 31620 I A00001/LiteDict: repo_gold PASS S08 zzzzqqqq 未收录
+12-05 09:20:17.148 31620 31620 I A00001/LiteDict: repo_gold PASS S08 asdfqwzx 未收录
+12-05 09:20:17.149 31620 31620 I A00001/LiteDict: repo_gold PASS S05 searchHome('par') 置顶 par，联想 parent/party 开头，总行数 12 ≤ 12
+12-05 09:20:17.150 31620 31620 I A00001/LiteDict: repo_gold PASS S07 searchHome('老师') 首位 teacher（词频优先）
+12-05 09:20:17.153 31620 31620 I A00001/LiteDict: repo_gold PASS S07 searchHome('漂亮') 首位 pretty（「漂亮的」补偿）
+12-05 09:20:17.154 31620 31620 I A00001/LiteDict: repo_gold PASS S07 searchHome('数据') prefixTerms 含 数据库
+12-05 09:20:17.154 31620 31620 I A00001/LiteDict: repo_gold PASS S06 toEntryView(paradigm)：音标 ˈpærədaim / collins=1 / ky考研+greGRE / 复数 paradigms
+12-05 09:20:17.155 31620 31620 I A00001/LiteDict: repo_gold PASS 8.5 resolveText('take off') → SINGLE
+12-05 09:20:17.155 31620 31620 I A00001/LiteDict: repo_gold PASS 8.5 resolveText(链接文本) → UNSUPPORTED
+12-05 09:20:17.157 31620 31620 I A00001/LiteDict: repo_gold PASS 8.5 resolveText('ran went gone') → LIST 且 3 条（gone 不跳原形也算一条）
+12-05 09:20:17.157 31620 31620 I A00001/LiteDict: === 黄金集结束 ===

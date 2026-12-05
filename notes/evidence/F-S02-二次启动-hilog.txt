@@ -1,0 +1,20 @@
+12-05 09:15:59.340 26200 26200 I A00001/LiteDict: uiMaterial_global_level=2
+12-05 09:15:59.340 26200 26200 I A00001/LiteDict: uiMaterial_immersive_supported=false
+12-05 09:15:59.340 26200 26200 I A00001/LiteDict: hds_material_types=[101]
+12-05 09:15:59.340 26200 26200 I A00001/LiteDict: EntryAbility onCreate
+12-05 09:15:59.350 26200 26200 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 09:15:59.352 26200 26200 I A00001/LiteDict: EntryAbility onForeground
+12-05 09:15:59.388 26200 26200 I A00001/LiteDict: loadContent pages/Index ok
+12-05 09:15:59.458 26200 26200 I A00001/LiteDict: db_provision_ms=52 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 09:15:59.460 26200 26200 I A00001/LiteDict: db_open_ms=2 isReadOnly=true
+12-05 09:15:59.461 26200 26200 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 09:16:04.854 27005 27005 I A00001/LiteDict: uiMaterial_global_level=2
+12-05 09:16:04.854 27005 27005 I A00001/LiteDict: uiMaterial_immersive_supported=false
+12-05 09:16:04.854 27005 27005 I A00001/LiteDict: hds_material_types=[101]
+12-05 09:16:04.854 27005 27005 I A00001/LiteDict: EntryAbility onCreate
+12-05 09:16:04.873 27005 27005 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 09:16:04.877 27005 27005 I A00001/LiteDict: EntryAbility onForeground
+12-05 09:16:04.925 27005 27005 I A00001/LiteDict: loadContent pages/Index ok
+12-05 09:16:04.944 27005 27005 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 09:16:04.956 27005 27005 I A00001/LiteDict: db_open_ms=12 isReadOnly=true
+12-05 09:16:04.957 27005 27005 I A00001/LiteDict: db_ready user_version=1 meta_rows=5

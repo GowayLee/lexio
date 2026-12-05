@@ -1,0 +1,18 @@
+pos 非空: 0
+word 总字节: 9.6 MB   exchange 总字节: 1.6 MB   definition 总字节: 13.7 MB
+SQLite 3.54.0
+[A_baseline] 体积   81.9 MB | gzip  37.1 MB | xz  26.4 MB | 建库 35.2s
+    精确查询 0.026 ms/次(本机)
+    前缀查询 0.010 ms/次(本机)
+    paradigm 的 id/rowid = 509361
+    EXPLAIN 精确查询是否用索引: SEARCH dict USING INDEX idx_word (word=?)
+[B_withoutrowid] 体积   67.2 MB | gzip  29.4 MB | xz  20.8 MB | 建库 28.6s
+    精确查询 0.029 ms/次(本机)
+    前缀查询 0.012 ms/次(本机)
+    paradigm 的 id/rowid = 509361
+    EXPLAIN 精确查询是否用索引: SEARCH dict USING PRIMARY KEY (word=?)
+[C_withoutrowid_lean] 体积   63.9 MB | gzip  28.5 MB | xz  20.1 MB | 建库 27.4s
+    精确查询 0.026 ms/次(本机)
+    前缀查询 0.010 ms/次(本机)
+    paradigm 的 id/rowid = 509361
+    EXPLAIN 精确查询是否用索引: SEARCH dict USING PRIMARY KEY (word=?)

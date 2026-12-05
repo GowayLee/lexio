@@ -1,0 +1,216 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "轻量中英词典主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "轻量中英词典"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Lexio"
+    },
+    {
+      "name": "home_title",
+      "value": "Lexio"
+    },
+    {
+      "name": "home_dev_check_button",
+      "value": "查询自检"
+    },
+    {
+      "name": "home_dev_share_button",
+      "value": "分享自测"
+    },
+    {
+      "name": "share_ability_label",
+      "value": "查词典"
+    },
+    {
+      "name": "home_search_placeholder",
+      "value": "输入英文单词或中文"
+    },
+    {
+      "name": "home_not_found_prefix",
+      "value": "未收录「"
+    },
+    {
+      "name": "home_not_found_suffix",
+      "value": "」"
+    },
+    {
+      "name": "home_db_preparing",
+      "value": "词库准备中…"
+    },
+    {
+      "name": "home_db_failed",
+      "value": "词库加载失败"
+    },
+    {
+      "name": "home_retry",
+      "value": "重试"
+    },
+    {
+      "name": "zh_prefix_group",
+      "value": "以「%s」开头的中文词"
+    },
+    {
+      "name": "tag_oxford_3000",
+      "value": "牛津 3000"
+    },
+    {
+      "name": "detail_section_zh",
+      "value": "中文释义"
+    },
+    {
+      "name": "detail_section_en",
+      "value": "英文释义"
+    },
+    {
+      "name": "detail_section_forms",
+      "value": "词形变化"
+    },
+    {
+      "name": "detail_form_of_with_kind",
+      "value": "%s 是 %s 的%s"
+    },
+    {
+      "name": "detail_form_of_no_kind",
+      "value": "%s 的原形是 %s"
+    },
+    {
+      "name": "detail_no_definition",
+      "value": "该词条暂无释义"
+    },
+    {
+      "name": "detail_back_label",
+      "value": "返回"
+    },
+    {
+      "name": "detail_more_label",
+      "value": "更多"
+    },
+    {
+      "name": "menu_about",
+      "value": "关于与数据来源"
+    },
+    {
+      "name": "menu_debug_share",
+      "value": "分享自测"
+    },
+    {
+      "name": "menu_debug_query",
+      "value": "查询自检"
+    },
+    {
+      "name": "menu_debug_repo",
+      "value": "查询层自检"
+    },
+    {
+      "name": "menu_debug_card",
+      "value": "卡片对比"
+    },
+    {
+      "name": "dev_tools_title",
+      "value": "开发者工具（仅调试构建）"
+    },
+    {
+      "name": "dev_tools_refresh_rate",
+      "value": "屏幕刷新率（Display 报告）%s Hz"
+    },
+    {
+      "name": "dev_tools_note",
+      "value": "智能刷新率由系统分场景调度：实测普通应用滑动 90Hz、系统 UI 动画 120Hz。请求测试用于验证系统是否采纳 120Hz。"
+    },
+    {
+      "name": "dev_tools_refresh",
+      "value": "刷新"
+    },
+    {
+      "name": "dev_tools_fps_start",
+      "value": "120Hz 请求测试（10 秒）"
+    },
+    {
+      "name": "dev_tools_fps_running",
+      "value": "测试中，已触发 %s 帧"
+    },
+    {
+      "name": "a11y_query_word",
+      "value": "查询 %s"
+    },
+    {
+      "name": "about_app_name",
+      "value": "Lexio"
+    },
+    {
+      "name": "about_app_desc",
+      "value": "轻量中英词典 · 本地离线"
+    },
+    {
+      "name": "about_data_source",
+      "value": "数据来源"
+    },
+    {
+      "name": "about_data_name",
+      "value": "ECDICT（skywind3000/ECDICT）"
+    },
+    {
+      "name": "about_license_line",
+      "value": "MIT License · Copyright (c) 2025 Linwei"
+    },
+    {
+      "name": "about_entries_count",
+      "value": "收录 %s 个英文词条"
+    },
+    {
+      "name": "about_license_full",
+      "value": "MIT License\n\nCopyright (c) 2025 Linwei\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+    },
+    {
+      "name": "about_version",
+      "value": "版本 %s"
+    },
+    {
+      "name": "share_app_name",
+      "value": "Lexio"
+    },
+    {
+      "name": "share_close",
+      "value": "关闭"
+    },
+    {
+      "name": "share_back",
+      "value": "返回"
+    },
+    {
+      "name": "share_found_count",
+      "value": "找到 %d 个收录词"
+    },
+    {
+      "name": "share_loading",
+      "value": "正在查「%s」…"
+    },
+    {
+      "name": "share_db_preparing",
+      "value": "词库准备中"
+    },
+    {
+      "name": "share_empty",
+      "value": "没有找到收录的单词"
+    },
+    {
+      "name": "share_unsupported",
+      "value": "暂不支持链接，请在网页中划词后分享文本"
+    },
+    {
+      "name": "share_error",
+      "value": "查询出错，请稍后再试"
+    },
+    {
+      "name": "share_missing_prefix",
+      "value": "另有 %d 个词未收录："
+    }
+  ]
+}

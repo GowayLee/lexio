@@ -1,0 +1,39 @@
+A4 性能工具实测记录（模拟器 Phone_700，x86，HarmonyOS 7.0.0 API 26，2026-12-05）
+================================================================
+
+1) 冷启动耗时（aa force-stop → aa start -W，5 次）
+--- run 1 --- StartMode: Cold TotalTime: 79 WaitTime: 83
+--- run 2 --- StartMode: Cold TotalTime: 81 WaitTime: 83
+--- run 3 --- StartMode: Cold TotalTime: 72 WaitTime: 74
+--- run 4 --- StartMode: Cold TotalTime: 65 WaitTime: 73
+--- run 5 --- StartMode: Cold TotalTime: 67 WaitTime: 77
+中位 TotalTime = 72 ms（debug 未签名包；真机预算 ≤1500ms，模拟器绝对值仅作回归对比）
+
+2) ps -ef | grep litedict：可用
+20020064  18362   149 5 03:19:02 ?  00:00:00 com.example.litedict
+（本轮只有主进程；share 扩展进程属 A3 范围未实现）
+
+3) hidumper --mem <pid>：可用，输出完整 PSS 分解，关键行：
+               Pss Total  Shared Clean  ...  Private Dirty
+     Total   46984 kB    125104 kB    ...        15420 kB
+（PSS Total ≈ 46 MB，远低于 200MB 预算；详细全表见本文件末尾附录）
+
+4) SP_daemon -N 20 -PKG com.example.litedict -c -g -f -r：可用
+   输出为 order:N key=value 逐行键值对，可解析。样例（采样间隔输出）：
+     order:5 ProcAppName=com.example.litedict
+     order:6 ProcCpuLoad=0.000000
+     order:7 ProcCpuUsage=0.000000
+     order:8 ProcId=18362
+     order:11 anonPage=1003
+     order:12 arktsHeapPss=3585
+   注：空闲页面采样 ChildProc*/GPU/FPS 等字段为 NA/0，交互期间的 FPS 抖动留待阶段 F 有真实输入场景再采。
+
+5) uitest uiInput click <x> <y>：可用（输出 "No Error"，已用于点击"查询自检"按钮）
+6) uitest uiInput text paradigm：可用（返回码 0；本轮探针页无输入框，实际聚焦输入留待阶段 D 首页 Search）
+7) uitest uiInput keyEvent Back：可用（返回码 0，实测从自检页返回首页）
+8) uitest dumpLayout -p：可用（JSON 布局树，含每个节点 text/bounds，可解析）
+9) uitest screenCap -p：可用（PNG 截图，配合 hdc file recv 取回）
+10) hilog | grep -E "LiteDict"：可用；应用日志仅保留约 1 分钟，须边操作边落盘
+    （A1 全程日志已另存 A1-hilog.txt / A1-hilog-raw.txt）
+
+结论：手册 §10.2 全部 8 类命令在模拟器上均可用、输出可解析。

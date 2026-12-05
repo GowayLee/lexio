@@ -1,0 +1,2 @@
+12-05 09:15:50.216 25011 25011 I A00001/LiteDict: 已删除词库文件：/data/storage/el2/database/entry/rdb/ecdict.db（原 84631552 B）。请 aa force-stop 后重启验证首启重拷（预期 db_provision_ms mode=copy）。
+12-05 09:15:50.216 25011 25011 I A00001/LiteDict: devtest_clear_db path=/data/storage/el2/database/entry/rdb/ecdict.db

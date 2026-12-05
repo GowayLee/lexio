@@ -1,0 +1,140 @@
+D 节 · 正式首页 / 候选页 / 释义卡对比 验证记录
+================================================
+日期：2026-12-05　设备：模拟器 Phone_700（1320×2232 px，3x，emulator 7.0.0.107 / API 26）
+工程：lite-dict/LiteDict（com.example.litedict，全 ArkTS 状态管理 V2）
+
+一、构建与静态检查
+----------------------------------------------------------------
+- hvigorw assembleHap --mode module -p product=default → BUILD SUCCESSFUL，0 error
+- codelinter（工程默认规则集）→ Errors: 0; Warns: 0; Suggestions: 1
+  （唯一 suggestion：module.json5 启动图标尺寸 @performance/start-window-icon-check，
+   属既有文件，不在本次改动边界内）
+- 产物：entry/build/default/outputs/default/entry-default-unsigned.hap = 85,323,629 字节
+  （onSubmit 兜底修复 + 联想行/中文词行 accessibilityText 补齐后的最终构建；
+  模拟器安装验证通过）
+
+二、最终交付代码文件
+----------------------------------------------------------------
+- entry/src/main/ets/view/SuggestionRow.ets（新建：SuggestionRow + GlossTermRow，
+  整行 accessibilityText——联想行读「词目，释义」、中文词行读词目）
+- entry/src/main/ets/pages/Index.ets（整个重写）
+- entry/src/main/ets/pages/GlossWords.ets（新建）
+- entry/src/main/ets/pages/DevCardCompare.ets（新建，仅 debug 入口）
+- entry/src/main/ets/entryability/EntryAbility.ets（重写：调试启动参数）
+- entry/src/main/resources/base/element/string.json（追加 8 个首页文案键）
+- entry/src/main/resources/base/profile/main_pages.json（追加 pages/DevCardCompare）
+未改动：store/、text/、model/、DevQueryCheck/DevShareHost/DevRepoCheck/ShareLookup、
+module.json5、手册 / DESIGN.md / VALIDATION.md / API_NOTES.md。
+
+三、状态 → 截图 → 触发方法（坐标为设备真实 px）
+----------------------------------------------------------------
+启动参数仅冷启动读取：先 aa force-stop com.example.litedict 再 aa start。
+日志采集：hdc shell hilog -r 清（勿用 hdc hilog -r，会挂住），hilog -x 导出。
+
+V01 空输入·未获焦（居中图标 48 + 提示 14/20）
+  浅：V01-浅.png；深：V01-深.png
+  触发：aa start（默认空输入），无参数
+V02 英文联想 ≤12 行
+  浅：V02-浅.png；深：V02-深.png
+  触发：--ps homeInput parad（12 行：parade…Paradis 等）
+V03 精确命中置顶行
+  浅：V03-浅.png；深：V03-深.png
+  触发：--ps homeInput paradigm（置顶普通行 + 7 联想）
+V04 中文模式（英文候选 → 分组小标题 → 中文词行）
+  浅：V04-浅.png；深：V04-深.png
+  触发：--ps homeInput 老师（teacher/rabbi/rebbe + 以「老师」开头的中文词 + 老师傅）
+V05 中文模式（8 行中文词）
+  浅：V05-浅.png；深：V05-深.png
+  触发：--ps homeInput 数据（data/donnee + 8 个中文词行）
+V06 未收录（带键盘）
+  浅：V06-浅.png；深：V06-深.png
+  触发：点搜索框(660,369) → inputText asdfqwzx → 点键盘「搜索」键(1204,1965)提交
+        （触发 onSubmit 兜底补搜）→ 再点搜索框(660,369)唤回键盘 → 截图
+V11 中文候选页（GlossWords）
+  浅：V11-浅.png；深：V11-深.png
+  触发：--ps homeInput 数据 → 点「数据库」行(635,1475) → pushPathByName('GlossWords')
+附加状态：
+  空输入·已获焦（什么都不显示）：D-首页-搜索框获焦空输入-浅.png（点 660,369 获焦）
+  键盘弹起+联想列表：D-首页-键盘-浅.png（--ps homeInput parad → 点 660,369）
+  上滑穿透：D-首页-上滑-浅.png（--ps homeInput parad → swipe 660 1700→660 700）
+  词形回退置顶行与相近用例：
+    D-首页-anesthetised-浅.png（--ps homeInput anesthetised：真回退行——词目 anesthetised
+      无音标，行2「anesthetise的过去式 / 过去分词」多值斜杠分隔，§5.1 回退写法实拍）
+    D-首页-ran-浅.png（--ps homeInput ran：ran 本身是库内词条 → 普通行，
+      库内释义即「run的过去式」，带音标 /ræn/，非回退写法）
+    D-首页-children-浅.png（--ps homeInput children：children 本身是库内词条 →
+      普通行（音标 /'tʃɪldrən/ + pl. 孩子），非回退写法；child 的复数回退写法
+      需输入不存在的词形才触发）
+    D-首页-abashes-浅.png（--ps homeInput abashes：abashes 本身是库内词条 Q1 命中
+      → 普通行，与主控预期「ash 的回退」不符，属数据事实）
+标题栏变体对比（主控裁决用）：
+  D-首页-标题栏变体A-浅.png（= V01 同帧，bottomBuilder 原案，56vp 空白带）
+  D-首页-标题栏变体B-浅.png（临时改 stackBuilder 构建，空白带消失；代码已回退变体 A）
+释义卡对比（E 节，仅 debug）：
+  A2-释义卡对比-浅.png / A2-释义卡对比-浅-B段.png
+  A2-释义卡对比-深.png / A2-释义卡对比-深-B段.png
+  触发：--ps debugPage card（paradigm / run / serendipity 真实数据，上下两段 A/B）
+
+四、布局实测（dumpLayout，1vp = 3px）
+----------------------------------------------------------------
+变体 A（当前代码）：
+  状态栏 0–117px（39vp）；空 MINI 标题行 117–285px（56vp，空白带）；
+  bottomBuilder 285–453px（56vp）；Search [48,309][1272,429]（高 40vp、左右 16vp、行内居中）；
+  标题栏总区 117–453px（112vp）；列表首行 ≈ 453px + padding top 8vp。
+  GlossWords 页：MINI 标题带返回键，无空白带。
+变体 B（临时版）：Search 从状态栏下沿起排，总高 ≈95vp，空白带消失。
+详情见 A2-实测记录.txt。
+
+五、打点样例（tag LiteDict）
+----------------------------------------------------------------
+  home_search_ms kind=search ms=63   （--ps homeInput parad 冷启动搜索）
+  home_search_ms kind=search ms=62   （--ps homeInput 数据 冷启动搜索）
+  材质三值（启动即打）：uiMaterial_global_level=2 / immersive_supported=false /
+  hds_material_types=[101]，见 A2-材质查询值.txt
+  交互日志（人工点击行时打）：home_open_word word=… formOf=…、gloss_open_word word=…
+
+六、旧调试入口回归（--ps debugPage）
+----------------------------------------------------------------
+  query → 查询自检页正常加载（词库就绪，探针输出正常；未点破坏性按钮）
+  share → 分享宿主页正常加载（准备就绪）
+  repo  → 查询层自检页正常加载（词库就绪，按钮就位）
+  card  → 释义卡对比页（本轮新增）
+
+七、未做项 / 已知限制（如实）
+----------------------------------------------------------------
+1) 词库加载失败态（failedState + 重试按钮）：代码已实现，模拟器上无法真实触发
+   （DB reuse 落盘 0ms，破坏路径按钮按纪律禁点），未截图。
+2) 词库准备中态：仅在首帧极短窗口存在（reuse 落盘 0ms），无法稳定截图；代码已实现。
+3) 详情页：本轮任务书明确不做（英文行点击只打 home_open_word 日志）。
+4) V01–V05/V11 浅色截图与 D-首页-*/浅 截图取自 onSubmit 兜底修复前的构建
+   （该修复只影响键盘提交流程，不影响这些状态的视觉）；V06-浅/深、全部深色、
+   变体 B、释义卡对比均取自最终构建。
+5) 真机（nova 16）未验证：沉浸光感材质、真机键盘行为需真机复核。
+6) GlossWords 未登记 main_pages.json：NavDestination 子页不能加 @Entry（router
+   页面强制要求），经 HdsNavigation navDestination builder 注册路由，功能正常。
+7) uitest 点击导航后按压态背景残留（数据头/数据库灰带）为自动化点击 artifact，
+   真人操作无此现象。
+
+八、标题栏改 stackBuilder 后的复测（T4b，2026-12-05）
+----------------------------------------------------------------
+本轮按主控参照（TitleBar [0,117][1320,285]、Search [48,141][1272,261]、List [0,285][1320,2148]）
+用最终构建全量重拍并逐张看图，全部合格后覆盖落盘 evidence/。
+
+1) 结构复测（dumpLayout，stackBuilder 定稿版）：
+   Navigation/NavBar [0,117][1320,2232]；TitleBar [0,117][1320,285]；
+   Search [48,141][1272,261]（中心 (660,201)，点击/获焦一律用新坐标）；
+   内容区 [0,285][1320,2148]。与主控参照三值完全一致，空白带消失。
+2) 像素采样（浅色，parad 联想态上滑 swipe 660,1700→660,700）：
+   y=284 全宽 198–202（1px 分割线，主控参照 ~196 同口径）；y=150–250 磨砂层 236–241
+   （主控参照 245–247，数值随透出内容浮动，机制一致）；y=285+ 列表区 255 纯白。
+   静止态：标题栏区 243,243,243、列表区 255 纯白、y=284 无分割线。
+3) 重拍清单（本轮全部为 stackBuilder 定稿构建，每张已人工看图）：
+   V01-浅/深（空输入未获焦）、V02-浅/深（parad 联想 12 行）、V03-浅/深（paradigm 置顶+7 联想）、
+   V04-浅/深（老师 中文模式）、V05-浅/深（数据 8 中文词行）、V06-浅/深（asdfqwzx 未收录带键盘）、
+   V11-浅/深（数据库 → GlossWords，行新坐标 (660,1307)，dumpLayout 实测 [48,1271][1223,1343]）、
+   D-首页-键盘-浅（parad → 点 (660,201) 唤键盘）、D-首页-上滑-浅（swipe 后采样同上）、
+   D-首页-搜索框获焦空输入-浅（冷启 → 点 (660,201)）、
+   D-首页-ran/children/abashes/anesthetised-浅（--ps homeInput 直达，结论与首轮一致）。
+4) 行坐标变化备忘（相对首轮）：全部列表行上移约 168px（56vp 空白带消失）。
+   数据库行 (635,1475) → (660,1307)。
+5) 详情页侧（V07–V13、D-详情-*）见 D2-详情页实测记录.txt / D2-详情页-hilog.txt。

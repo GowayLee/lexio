@@ -1,0 +1,58 @@
+D 节 · 主控对 T4a 的视觉审查与标题栏裁决（主控独立实测；模拟器 Phone_700 无头；2026-12-05 05:10–05:25）
+
+背景：T4a 交付的首页把 Search 放在 titleBar.bottomBuilder，并报告"搜索框上方有 56vp 空白带、上滑时内容在标题栏
+下沿被硬裁切"两个现象，请主控在变体 A（bottomBuilder）/ 变体 B（stackBuilder）之间裁决。主控没有采信文字
+描述，而是对 T4a 的截图逐行采样像素，再自己改代码、构建、装机复测。
+
+== 1. 像素级复核 T4a 的截图 ==
+工具：python3 -I + PIL，对 notes/evidence 下的原尺寸截图（1320×2232）逐行统计非白像素。
+- D-首页-标题栏变体B-浅.png：搜索框胶囊纵向 141–261 px（= 40vp），落在标题行 117–285 px（= 56vp）正中，
+  上下各留 8vp；横向 48–1272 px（左右各 16vp）。空白带消失。
+- V03-浅.png（变体 A，静止）：标题栏下沿 452–456 px 全白，无分割线；首行词目字形顶端在 525 px
+  （= 453 + 8vp 列表上边距 + 16vp 行内留白）。
+- V01-浅.png（变体 A，空态）：图标块 1187–1307、提示文字 1379–1418；整块中心约 1304 px，
+  恰是"标题栏下沿 453 → 底部安全区 2148"这段内容区的中心 → 空态居中正确，不需要改。
+- D-首页-上滑-浅.png（变体 A，上滑后）：452 px 处有一条通栏 1px 灰线（灰度 196）；117–451 px 整片是
+  245–251 的淡灰（文字只剩模糊残影，不是锐利的字形边缘）；453 px 以下内容清晰。
+  判读：内容确实穿到了标题栏下方，只是上滑后 HDS 给标题栏加了一层磨砂（模糊 + 约 4% 淡灰遮罩）并在下沿
+  画了 1px 分割线。T4a 说的"硬裁切"不准确——这是 bindToScrollable 的滚动联动效果，不是缺陷。
+  模拟器 uiMaterial.isImmersiveMaterialSupported()=false（A2-材质查询值.txt），所以磨砂层近乎不透明；
+  真机上这一层就是沉浸光感材质（待真机复核）。
+
+== 2. 裁决 ==
+① 标题栏结构：采用变体 B。Search 放 titleBar.content.stackBuilder，叠在空的 MINI 标题行上。
+   理由：首页没有标题文字，bottomBuilder 排在标题行下方，空标题行仍固定占 56vp，标题栏总高 112vp，
+   搜索框被压到离屏幕顶端约 95vp 处，列表少显示近一行；改 stackBuilder 后总高 95vp。
+   官方"设置自定义标题栏"指南的一级页面示例正是"mainTitle 为空 + stackBuilder 放自定义内容"的写法。
+   保留：enableComponentSafeArea: true、MINI、hideBackButton(true)、bindToScrollable、
+   ignoreLayoutSafeArea([SYSTEM],[TOP])、systemMaterialEffect ADAPTIVE/ADAPTIVE、List .clip(false)。
+② 释义卡：采用 B（自绘）。A（HdsListItemCard）的词性列相对整卡垂直居中，多行释义时 n. 漂在卡的中部；
+   卡左右多内缩约 16vp；空词性卡（[计] 运行）正文顶格、字号不一致且不可定制。B 满足 DESIGN §4.5 全部数值。
+   小修正：词性文字不加额外左边距，紧贴卡片内边距（正文列起点不变，仍为距卡片左缘 60）。
+③ 空态居中、未收录态上边距、中文模式分组结构、深色：均符合 DESIGN，不改。
+
+== 3. 主控改码后独立复测（pages/Index.ets：bottomBuilder → stackBuilder，其余未动） ==
+构建：hvigorw assembleHap --mode module -p product=default → BUILD SUCCESSFUL（4 s，增量）；
+HAP entry-default-unsigned.hap = 85,323,378 字节；hdc install -r → install bundle successfully。
+冷启：aa force-stop → aa start … --ps homeInput parad
+uitest dumpLayout 实测：
+  Navigation  [0,117][1320,2232]
+  TitleBar    [0,117][1320,285]        ← 56vp 标题行，无空白带
+  HdsTitleBar [0,117][1320,285]
+  Search      [48,141][1272,261]      ← 高 40vp、行内居中、左右 16vp
+  SearchField [156,141][1176,261]
+  List        [0,285][1320,2148]      ← 从标题栏下沿起排，底部到安全区边
+截图（主控临时目录 /tmp/litedict-orch/review-t4a/tb/tb_home.png，不入证据库）：搜索框紧贴状态栏下方，
+parad 的 12 行联想一屏显示到第 10 行（变体 A 只到第 8.5 行）。
+上滑复测（uiInput swipe 660 1700→660 700）逐行采样：
+  y=125/135/140  全宽 247   y=265–283  全宽 245   ← 磨砂层（约 4% 淡灰）
+  y=284          全宽 196                 ← 标题栏下沿 1px 分割线
+  y=285–360      全白（此帧该处无内容）    y=400  清晰文字
+  与变体 A 的上滑表现一致，只是分界线从 452 px 移到了 284 px。
+
+== 4. 未验证 / 如实说明 ==
+- 上述均为模拟器（无沉浸光感）表现；真机的材质观感、真机键盘行为仍待真机复核。
+- T4a 报告的 V01–V05/V11 截图取自标题栏改动前的代码，已不能代表最终首页；已交 T4b 用最终代码全部重拍。
+- T4a 代码审查发现一处需要在接详情页时修正：键盘搜索键 resolveSubmit 打开的是 exact.word（Q5 回退时是原形），
+  而置顶行点击打开的是 pinnedWord（Q5 回退时是输入的变化形）；详情页靠重新 lookup 得到回退提示条，
+  所以两处都应打开 pinnedWord。已在 T4b 任务书里写明。

@@ -1,0 +1,51 @@
+{
+  // 上架包构建（release .app，管线已验证）：
+  //   1. 本地生成 release 签名后（devecocli signature generate --type release + AGC 申请发布 Profile），
+  //      把下方 products[0].signingConfig 临时改为该签名名（如 'default_release'）
+  //   2. hvigorw assembleApp -p product=default -p buildMode=release --no-daemon
+  //   3. 产物 build/outputs/default/LiteDict-default-signed.app（上传 AGC 用）
+  //   4. 构建完把 signingConfig 改回 'default'（debug 装机日常开发用）
+  // 调试签名：devecocli signature generate --type debug（自动生成并写入本地 signingConfigs）
+  // 注：本文件在仓库中设了 skip-worktree，本地写入的签名材料不会被提交；
+  //     需要提交工程级配置改动时先 git update-index --no-skip-worktree 本文件
+  app: {
+    signingConfigs: [],
+    products: [
+      {
+        name: 'default',
+        signingConfig: 'default',
+        targetSdkVersion: '26.0.0',
+        compatibleSdkVersion: '26.0.0',
+        runtimeOS: 'HarmonyOS',
+        buildOption: {
+          strictMode: {
+            caseSensitiveCheck: true,
+            useNormalizedOHMUrl: true,
+          },
+        },
+      },
+    ],
+    buildModeSet: [
+      {
+        name: 'debug',
+      },
+      {
+        name: 'release',
+      },
+    ],
+  },
+  modules: [
+    {
+      name: 'entry',
+      srcPath: './entry',
+      targets: [
+        {
+          name: 'default',
+          applyToProducts: [
+            'default',
+          ],
+        },
+      ],
+    },
+  ],
+}

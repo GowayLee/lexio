@@ -1,0 +1,7 @@
+S14 输入到联想列表刷新 home_render_ms（模拟器，debug 包）
+口径：从本次 runSearch 入口起计时 → 结果写入状态 → 再等一帧（setTimeout 0）后打点；
+不含固定 60ms 防抖（预算公式 防抖60+查询+一帧 的可变部分）。--ps autoType 1，
+序列 p/pa/par/para/parad、co/com/comp、a/ab/aba × 3 轮 = 33 样本。
+p50=5 ms / p95=13 ms / max=21 ms / mean=5.2 ms（预算 p95 ≤ 100 ms）。判定：PASS
+原始日志：本轮 hilog 环形缓冲已滚出，33 个样本值取自 09:13:42–09:13:54 那轮
+auto_type_begin→auto_type_end 的完整导出（F-autotype-hilog-完整轮.txt）。

@@ -1,0 +1,231 @@
+# E-分享页 hilog 汇总（tag A00001/LiteDict；采集：T5 阶段 E，2026-12-05 06:37–06:50，Phone_700 模拟器）
+# 说明：每段为一次冷启动后 hdc shell hilog -x | grep LiteDict 的原文。
+# 个别段落（S09a paradigm 真实链路、S12 关闭、回归 detail_word_click）当时未及时落盘，
+# 环形缓冲已滚动，故以当时会话输出原文补录（标注【补录】，时间戳为设备真实时间）。
+
+===== log-preview1 =====
+12-05 06:37:40.307  3073  3073 I A00001/LiteDict: debugPage=sharepage
+12-05 06:37:40.307  3073  3073 I A00001/LiteDict: shareText=paradigm
+12-05 06:37:40.307  3073  3073 I A00001/LiteDict: shareDelayMs=3000
+12-05 06:37:40.391  3073  3073 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:37:40.391  3073  3073 I A00001/LiteDict: share_mode=preview
+12-05 06:37:40.392  3073  3073 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:37:40.395  3073  3073 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 06:37:40.403  3073  3073 I A00001/LiteDict: share_db_ready_ms=12
+12-05 06:37:40.403  3073  3073 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:37:43.408  3073  3073 I A00001/LiteDict: share_state state=SINGLE hits=0 missing=0 text=paradigm
+12-05 06:37:43.408  3073  3073 I A00001/LiteDict: share_first_result_ms ms=3017
+
+===== log-preview2 =====
+12-05 06:38:32.219  3475  3475 I A00001/LiteDict: debugPage=sharepage
+12-05 06:38:32.219  3475  3475 I A00001/LiteDict: shareText=paradigm
+12-05 06:38:32.219  3475  3475 I A00001/LiteDict: shareDelayMs=3000
+12-05 06:38:32.284  3475  3475 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:38:32.284  3475  3475 I A00001/LiteDict: share_mode=preview
+12-05 06:38:32.284  3475  3475 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:38:32.293  3475  3475 I A00001/LiteDict: db_open_ms=9 isReadOnly=true
+12-05 06:38:32.294  3475  3475 I A00001/LiteDict: share_db_ready_ms=10
+12-05 06:38:32.294  3475  3475 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:38:35.296  3475  3475 I A00001/LiteDict: share_state state=SINGLE hits=0 missing=0 text=paradigm
+12-05 06:38:35.296  3475  3475 I A00001/LiteDict: share_first_result_ms ms=3012
+
+===== log-preview3 =====
+12-05 06:38:48.089  4428  4428 I A00001/LiteDict: debugPage=sharepage
+12-05 06:38:48.090  4428  4428 I A00001/LiteDict: shareText=All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes.
+12-05 06:38:48.158  4428  4428 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:38:48.158  4428  4428 I A00001/LiteDict: share_mode=preview
+12-05 06:38:48.158  4428  4428 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:38:48.162  4428  4428 I A00001/LiteDict: db_open_ms=4 isReadOnly=true
+12-05 06:38:48.163  4428  4428 I A00001/LiteDict: share_db_ready_ms=5
+12-05 06:38:48.163  4428  4428 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:38:48.216  4428  4428 I A00001/LiteDict: share_state state=LIST hits=20 missing=2 text=All through that rainy October the famil…
+12-05 06:38:48.216  4428  4428 I A00001/LiteDict: share_first_result_ms ms=58
+
+===== log-preview4 =====
+12-05 06:39:59.844  4760  4760 I A00001/LiteDict: debugPage=sharepage
+12-05 06:39:59.845  4760  4760 I A00001/LiteDict: shareText=All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes.
+12-05 06:39:59.924  4760  4760 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:39:59.924  4760  4760 I A00001/LiteDict: share_mode=preview
+12-05 06:39:59.924  4760  4760 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:39:59.927  4760  4760 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 06:39:59.928  4760  4760 I A00001/LiteDict: share_db_ready_ms=4
+12-05 06:39:59.929  4760  4760 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:39:59.968  4760  4760 I A00001/LiteDict: share_state state=LIST hits=20 missing=2 text=All through that rainy October the famil…
+12-05 06:39:59.968  4760  4760 I A00001/LiteDict: share_first_result_ms ms=44
+12-05 06:40:02.588  4760  4760 I A00001/LiteDict: share_open_word word=All through
+
+===== log-preview5 =====
+12-05 06:40:18.814  6455  6455 I A00001/LiteDict: debugPage=sharepage
+12-05 06:40:18.814  6455  6455 I A00001/LiteDict: shareText=asdfqwzx
+12-05 06:40:18.902  6455  6455 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:40:18.902  6455  6455 I A00001/LiteDict: share_mode=preview
+12-05 06:40:18.904  6455  6455 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:40:18.908  6455  6455 I A00001/LiteDict: db_open_ms=4 isReadOnly=true
+12-05 06:40:18.909  6455  6455 I A00001/LiteDict: share_db_ready_ms=7
+12-05 06:40:18.909  6455  6455 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:40:18.920  6455  6455 I A00001/LiteDict: share_state state=EMPTY hits=0 missing=1 text=asdfqwzx
+12-05 06:40:18.920  6455  6455 I A00001/LiteDict: share_first_result_ms ms=18
+
+===== log-preview6 =====
+12-05 06:40:37.374  6888  6888 I A00001/LiteDict: debugPage=sharepage
+12-05 06:40:37.375  6888  6888 I A00001/LiteDict: shareText=https://example.com
+12-05 06:40:37.375  6888  6888 I A00001/LiteDict: shareIsLink=1
+12-05 06:40:37.438  6888  6888 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:40:37.438  6888  6888 I A00001/LiteDict: share_mode=preview
+12-05 06:40:37.439  6888  6888 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:40:37.442  6888  6888 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 06:40:37.448  6888  6888 I A00001/LiteDict: share_db_ready_ms=10
+12-05 06:40:37.448  6888  6888 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:40:37.450  6888  6888 I A00001/LiteDict: share_state state=UNSUPPORTED hits=0 missing=0 text=https://example.com
+12-05 06:40:37.450  6888  6888 I A00001/LiteDict: share_first_result_ms ms=12
+
+===== log-preview7 =====
+12-05 06:40:57.218  7332  7332 I A00001/LiteDict: debugPage=sharepage
+12-05 06:40:57.218  7332  7332 I A00001/LiteDict: shareText=瀑布 老师
+12-05 06:40:57.278  7332  7332 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:40:57.278  7332  7332 I A00001/LiteDict: share_mode=preview
+12-05 06:40:57.279  7332  7332 I A00001/LiteDict: db_provision_ms=1 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:40:57.282  7332  7332 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 06:40:57.282  7332  7332 I A00001/LiteDict: share_db_ready_ms=4
+12-05 06:40:57.283  7332  7332 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:40:57.296  7332  7332 I A00001/LiteDict: share_state state=LIST hits=2 missing=0 text=瀑布 老师
+12-05 06:40:57.296  7332  7332 I A00001/LiteDict: share_first_result_ms ms=18
+
+===== log-preview8 =====
+12-05 06:44:18.860 11077 11077 I A00001/LiteDict: debugPage=sharepage
+12-05 06:44:18.963 11077 11077 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:44:18.963 11077 11077 I A00001/LiteDict: share_mode=preview
+12-05 06:44:18.963 11077 11077 I A00001/LiteDict: share_state state=EMPTY hits=0 missing=0 text=
+12-05 06:44:18.963 11077 11077 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:44:18.966 11077 11077 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 06:44:18.967 11077 11077 I A00001/LiteDict: share_db_ready_ms=4
+12-05 06:44:18.967 11077 11077 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+
+===== log-prep =====
+12-05 06:41:29.415  7464  7464 I A00001/LiteDict: debugPage=sharepage
+12-05 06:41:29.416  7464  7464 I A00001/LiteDict: shareText=paradigm
+12-05 06:41:29.495  7464  7464 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:41:29.495  7464  7464 I A00001/LiteDict: share_mode=preview
+12-05 06:41:29.545  7464  7464 I A00001/LiteDict: db_provision_ms=49 mode=copy size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:41:29.548  7464  7464 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 06:41:29.548  7464  7464 I A00001/LiteDict: share_db_ready_ms=53
+12-05 06:41:29.549  7464  7464 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:41:29.549  7464  7464 I A00001/LiteDict: share_state state=SINGLE hits=0 missing=0 text=paradigm
+12-05 06:41:29.549  7464  7464 I A00001/LiteDict: share_first_result_ms ms=54
+
+===== log-chain-intermsof =====
+12-05 06:42:54.868  9029  9029 I A00001/LiteDict: debugPage=share
+12-05 06:42:56.751  9029  9029 I A00001/LiteDict: host_show_ok utd=general.text preheat=false
+12-05 06:43:00.728  9782  9782 I A00001/LiteDict: share_on_session_create pid=9782 want_type= want_uri=
+12-05 06:43:00.767  9782  9782 I A00001/LiteDict: share_abouttoappear_ms=39（相对 onSessionCreate）
+12-05 06:43:00.767  9782  9782 I A00001/LiteDict: share_mode=real
+12-05 06:43:00.769  9782  9782 I A00001/LiteDict: db_provision_ms=1 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:43:00.772  9782  9782 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 06:43:00.787  9782  9782 I A00001/LiteDict: share_db_ready_ms=59
+12-05 06:43:00.787  9782  9782 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:43:00.788  9782  9782 I A00001/LiteDict: share_state state=SINGLE hits=0 missing=0 text=in terms of
+12-05 06:43:00.788  9782  9782 I A00001/LiteDict: share_first_result_ms ms=60
+
+===== log-chain-list =====
+12-05 06:43:16.061  9956  9956 I A00001/LiteDict: debugPage=share
+12-05 06:43:17.901  9956  9956 I A00001/LiteDict: host_show_ok utd=general.text preheat=false
+12-05 06:43:21.887 10276 10276 I A00001/LiteDict: share_on_session_create pid=10276 want_type= want_uri=
+12-05 06:43:21.928 10276 10276 I A00001/LiteDict: share_abouttoappear_ms=41（相对 onSessionCreate）
+12-05 06:43:21.928 10276 10276 I A00001/LiteDict: share_mode=real
+12-05 06:43:21.930 10276 10276 I A00001/LiteDict: db_provision_ms=1 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:43:21.934 10276 10276 I A00001/LiteDict: db_open_ms=4 isReadOnly=true
+12-05 06:43:21.935 10276 10276 I A00001/LiteDict: share_db_ready_ms=48
+12-05 06:43:21.935 10276 10276 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:43:21.991 10276 10276 I A00001/LiteDict: share_state state=LIST hits=20 missing=2 text=All through that rainy October the famil…
+12-05 06:43:21.991 10276 10276 I A00001/LiteDict: share_first_result_ms ms=104
+
+===== log-chain-empty =====
+12-05 06:43:46.256 10431 10431 I A00001/LiteDict: debugPage=share
+12-05 06:43:48.072 10431 10431 E A00001/LiteDict: host_show_failed code=1003702002 message=IPC data is oversized.
+12-05 06:43:52.138 10431 10431 E A00001/LiteDict: host_show_failed code=1003702002 message=IPC data is oversized.
+
+===== log-chain-link =====
+12-05 06:44:29.158 11606 11606 I A00001/LiteDict: debugPage=share
+12-05 06:44:31.185 11606 11606 I A00001/LiteDict: host_show_ok utd=general.text preheat=false
+12-05 06:44:35.029 11923 11923 I A00001/LiteDict: share_on_session_create pid=11923 want_type= want_uri=
+12-05 06:44:35.070 11923 11923 I A00001/LiteDict: share_abouttoappear_ms=41（相对 onSessionCreate）
+12-05 06:44:35.070 11923 11923 I A00001/LiteDict: share_mode=real
+12-05 06:44:35.072 11923 11923 I A00001/LiteDict: db_provision_ms=2 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:44:35.077 11923 11923 I A00001/LiteDict: db_open_ms=5 isReadOnly=true
+12-05 06:44:35.078 11923 11923 I A00001/LiteDict: share_db_ready_ms=49
+12-05 06:44:35.078 11923 11923 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:44:35.093 11923 11923 I A00001/LiteDict: share_state state=UNSUPPORTED hits=0 missing=0 text=https://example.com
+12-05 06:44:35.093 11923 11923 I A00001/LiteDict: share_first_result_ms ms=64
+
+===== log-chain-plaintext =====
+12-05 06:44:56.623 12047 12047 I A00001/LiteDict: debugPage=share
+12-05 06:44:58.466 12047 12047 I A00001/LiteDict: host_show_ok utd=general.plain-text preheat=false
+12-05 06:45:02.434 12475 12475 I A00001/LiteDict: share_on_session_create pid=12475 want_type= want_uri=
+12-05 06:45:02.471 12475 12475 I A00001/LiteDict: share_abouttoappear_ms=37（相对 onSessionCreate）
+12-05 06:45:02.471 12475 12475 I A00001/LiteDict: share_mode=real
+12-05 06:45:02.472 12475 12475 I A00001/LiteDict: db_provision_ms=1 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:45:02.495 12475 12475 I A00001/LiteDict: db_open_ms=23 isReadOnly=true
+12-05 06:45:02.495 12475 12475 I A00001/LiteDict: share_db_ready_ms=61
+12-05 06:45:02.496 12475 12475 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:45:02.496 12475 12475 I A00001/LiteDict: share_state state=SINGLE hits=0 missing=0 text=paradigm
+12-05 06:45:02.496 12475 12475 I A00001/LiteDict: share_first_result_ms ms=62
+
+===== log-chain-back =====
+12-05 06:45:16.647 12646 12646 I A00001/LiteDict: debugPage=share
+12-05 06:45:18.530 12646 12646 I A00001/LiteDict: host_show_ok utd=general.text preheat=false
+12-05 06:45:22.502 12936 12936 I A00001/LiteDict: share_on_session_create pid=12936 want_type= want_uri=
+12-05 06:45:22.542 12936 12936 I A00001/LiteDict: share_abouttoappear_ms=40（相对 onSessionCreate）
+12-05 06:45:22.542 12936 12936 I A00001/LiteDict: share_mode=real
+12-05 06:45:22.543 12936 12936 I A00001/LiteDict: db_provision_ms=1 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:45:22.546 12936 12936 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 06:45:22.547 12936 12936 I A00001/LiteDict: share_db_ready_ms=45
+12-05 06:45:22.547 12936 12936 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:45:22.576 12936 12936 I A00001/LiteDict: share_state state=SINGLE hits=0 missing=0 text=paradigm
+12-05 06:45:22.576 12936 12936 I A00001/LiteDict: share_first_result_ms ms=74
+12-05 06:45:24.563 12936 12936 I A00001/LiteDict: share_on_session_destroy pid=12936
+
+===== log-longtext =====
+12-05 06:49:08.739 16366 16366 I A00001/LiteDict: debugPage=sharepage
+12-05 06:49:08.740 16366 16366 I A00001/LiteDict: shareText=All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes. 
+12-05 06:49:08.806 16366 16366 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:49:08.806 16366 16366 I A00001/LiteDict: share_mode=preview
+12-05 06:49:08.807 16366 16366 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:49:08.809 16366 16366 I A00001/LiteDict: db_open_ms=2 isReadOnly=true
+12-05 06:49:08.817 16366 16366 I A00001/LiteDict: share_db_ready_ms=11
+12-05 06:49:08.817 16366 16366 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:49:09.039 16366 16366 I A00001/LiteDict: share_state state=LIST hits=20 missing=2 text=All through that rainy October the famil…
+12-05 06:49:09.039 16366 16366 I A00001/LiteDict: share_first_result_ms ms=233
+
+===== log-zhpreview =====
+12-05 06:50:29.584 17875 17875 I A00001/LiteDict: debugPage=sharepage
+12-05 06:50:29.584 17875 17875 I A00001/LiteDict: shareText=我爱北京天安门
+12-05 06:50:29.646 17875 17875 I A00001/LiteDict: share_abouttoappear_ms=0（预览模式，相对页面进入）
+12-05 06:50:29.646 17875 17875 I A00001/LiteDict: share_mode=preview
+12-05 06:50:29.646 17875 17875 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 06:50:29.649 17875 17875 I A00001/LiteDict: db_open_ms=3 isReadOnly=true
+12-05 06:50:29.650 17875 17875 I A00001/LiteDict: share_db_ready_ms=4
+12-05 06:50:29.650 17875 17875 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 06:50:29.660 17875 17875 I A00001/LiteDict: share_state state=EMPTY hits=0 missing=1 text=我爱北京天安门
+12-05 06:50:29.660 17875 17875 I A00001/LiteDict: share_first_result_ms ms=14
+
+===== S09a 真实链路 paradigm（06:42:15，【补录】自会话输出，原文一致）=====
+12-05 06:42:15.602  8584  8584 I A00001/LiteDict: share_on_session_create pid=8584 want_type= want_uri=
+12-05 06:42:15.639  8584  8584 I A00001/LiteDict: share_abouttoappear_ms=37（相对 onSessionCreate）
+12-05 06:42:15.639  8584  8584 I A00001/LiteDict: share_mode=real
+12-05 06:42:15.659  8584  8584 I A00001/LiteDict: share_db_ready_ms=57
+12-05 06:42:15.660  8584  8584 I A00001/LiteDict: share_state state=SINGLE hits=0 missing=0 text=paradigm
+12-05 06:42:15.660  8584  8584 I A00001/LiteDict: share_first_result_ms ms=58
+
+===== S12 关闭（06:42:37，【补录】自会话输出）=====
+12-05 06:42:37.377  8584  8584 I A00001/LiteDict: share_close_click resultCode=CLOSE
+12-05 06:42:37.381  8584  8584 I A00001/LiteDict: share_on_session_destroy pid=8584
+（ps -ef：关闭后仅剩主进程 com.example.litedict，:share 进程已退出）
+
+===== S10 DETAIL 与返回（06:43:27-29，【补录】自会话输出；LIST 段原文在 log-chain-list）=====
+12-05 06:43:27.532 10276 10276 I A00001/LiteDict: share_open_word word=All through
+12-05 06:43:29.086 10276 10276 I A00001/LiteDict: share_detail_back
+
+===== 回归：首页 anesthetised / 详情 paradigm 点词（06:49-06:50，【补录】自会话输出）=====
+12-05 06:49:52.978 17513 17513 I A00001/LiteDict: detail_ready_ms word=paradigm ms=57 found=true formOf=-
+12-05 06:50:14.615 17513 17513 I A00001/LiteDict: detail_word_click word=systematic
+12-05 06:50:14.647 17513 17513 I A00001/LiteDict: detail_ready_ms word=systematic ms=14 found=true formOf=-

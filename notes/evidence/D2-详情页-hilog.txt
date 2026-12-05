@@ -1,0 +1,35 @@
+D2-详情页-hilog（T4b，2026-12-05，tag LiteDict / domain A00001，模拟器 Phone_700）
+====================================================================
+链路一：首页（--ps homeInput paradigm 冷启）→ 点置顶行 paradigm → 详情
+        → 点英文释义 systematic → 第二详情压栈 → Back ×2 → 回首页
+--------------------------------------------------------------------
+12-05 06:07:48.648  3778  3778 I A00001/LiteDict: home_open_word word=paradigm
+12-05 06:07:48.665  3778  3778 I A00001/LiteDict: detail_ready_ms word=paradigm ms=15 found=true formOf=-
+12-05 06:07:57.704  3778  3778 I A00001/LiteDict: detail_word_click word=systematic
+12-05 06:07:57.724  3778  3778 I A00001/LiteDict: detail_ready_ms word=systematic ms=9 found=true formOf=-
+（Back ×2 后截图 chain_after_back.png：回到 paradigm 候选态，置顶行按压高亮残影正常）
+
+链路二：首页（--ps homeInput 数据 冷启）→ 中文候选页点英文行 data → 详情
+--------------------------------------------------------------------
+12-05 06:08:26.754  4499  4499 I A00001/LiteDict: home_open_word word=data
+12-05 06:08:26.806  4499  4499 I A00001/LiteDict: detail_ready_ms word=data ms=33 found=true formOf=-
+
+链路三：--ps detailWord ran（词形回退调试入口，V09 同款）
+--------------------------------------------------------------------
+12-05 06:08:55.427  5469  5469 I A00001/LiteDict: detail_debug_push word=ran
+12-05 06:08:55.510  5469  5469 I A00001/LiteDict: detail_ready_ms word=ran ms=71 found=true formOf=ran
+
+链路四：--ps detailWord run 冷启 → ⋯ 菜单 → 关于半模态（V13 同款，05:47 段）
+--------------------------------------------------------------------
+12-05 05:47:41.684  12814 12814 I A00001/LiteDict: detail_debug_push word=run
+12-05 05:47:41.745  12814 12814 I A00001/LiteDict: detail_ready_ms word=run ms=49 found=true formOf=-
+12-05 05:48:00.332  12814 12814 I A00001/LiteDict: detail_menu_about
+
+链路五：详情页点词（run → score，D-详情-英文词点击-浅 同帧）
+--------------------------------------------------------------------
+12-05 06:00:17.789  26424 26424 I A00001/LiteDict: detail_word_click word=score
+12-05 06:00:17.809  26424 26424 I A00001/LiteDict: detail_ready_ms word=score ms=8 found=true formOf=-
+
+补充（冷启压栈 run 早期实测）：
+12-05 05:42:02.512  6034  6034 I A00001/LiteDict: detail_debug_push word=run
+12-05 05:42:02.582  6034  6034 I A00001/LiteDict: detail_ready_ms word=run ms=59 found=true formOf=-

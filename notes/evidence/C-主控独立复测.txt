@@ -1,0 +1,51 @@
+阶段 C · 主控独立复测（主控在子智能体汇报之后自行验证；模拟器 Phone_700 无头；2026-12-05 04:30–04:33）
+
+目的：不采信"223 条全一致"的自报，由主控从当前源码独立走一遍 构建 → 装机 → 设备采集 → 比对。
+
+== 1. 复核子智能体保存的原始日志 ==
+命令：python3 -I tools/compare_dump.py dist/ecdict.db tools/dump_cases.json notes/evidence/C-设备对照-hilog.txt
+输出：对照用例 223 条：一致 223，不一致 0，缺失 0   结论：全部一致 ✅   退出码 0
+
+== 2. 主控独立构建与静态检查 ==
+hvigorw assembleHap --mode module -p product=default → BUILD SUCCESSFUL（15 executed / 18 up-to-date，产物与源码一致）
+HAP：entry-default-unsigned.hap = 85,178,530 字节
+codelinter entry/src/main/ets → No defects found in your code.
+
+== 3. 主控独立装机并重新采集 ==
+hdc install -r <主控构建的 HAP> → install bundle successfully
+冷启直达：aa force-stop → aa start -a EntryAbility -b com.example.litedict --ps debugPage repo
+启动日志：db_provision_ms=0 mode=reuse size=84631552 / db_open_ms=5 / db_ready user_version=1 meta_rows=5
+采集：自检页「③ 对照数据」每按一次输出一批（15 条，共 15 批）；每批先 hdc shell hilog -r 清空 → 点按 (866,554) → 等 4 秒 → hdc shell hilog -x 落盘；15 批拼接后比对。
+
+批 01–14：begin=15 end=15；批 15：begin=13 end=13（合计 223 / 223，无缺失、无半截）
+拼接日志 1,423,707 字节
+命令：python3 -I tools/compare_dump.py dist/ecdict.db tools/dump_cases.json /tmp/litedict-orch/retest-repo/all.txt
+输出：对照用例 223 条：一致 223，不一致 0，缺失 0   结论：全部一致 ✅   退出码 0
+
+== 4. 主控自跑黄金集与延迟基准（同一次会话）==
+黄金集：19 行，PASS 19，FAIL 0
+query_ms kind=lookup       n=200 p50=0   p95=1   max=22
+query_ms kind=suggest      n=200 p50=3   p95=5   max=24
+query_ms kind=gloss        n=200 p50=0   p95=1   max=22
+query_ms kind=prefix       n=200 p50=0   p95=1   max=30
+query_ms kind=home         n=200 p50=1   p95=3   max=18
+query_ms kind=resolveShort n=50  p50=2   p95=4   max=22
+query_ms kind=resolveLong  n=50  p50=101 p95=135 max=149
+（与子智能体的数字同一量级：lookup p95=1、suggest p95=5、home p95=3、resolveLong p95=120。单次最大值 22–30 ms
+ 出现在各基准的开头几次，属首次执行的预热抖动；p95 不受影响。lookup p50=0 是毫秒计时精度所限。）
+
+== 5. 代码审查结论 ==
+主控逐文件读了 DictRepository.ets / DictText.ets / DictParse.ets / DumpShape.ets（阶段 1 副本）与合并后的差异：
+- 六步查找（含"纯变化形跳原形"与 Q5 回退）、Q3 合并排序、分享解析去重与稳定排序，与手册 §8 和参照实现逐条一致；
+- 归一化的"标点 / 空白交替剥"循环与参照实现写法等价；
+- 合并没有覆盖他人的改动：DictTypes.ets 是在原有 54 行后追加；main_pages.json 只追加；EntryAbility 只加一个分支。
+
+== 6. 口径裁定（主控）==
+手册"HAP ≤ 85 MB"按 **MiB** 口径，即 ≤ 89,128,960 字节。依据：手册 §6.4 与 tools/README.md 一直把 84,631,552 字节记作"80.7 MB"、
+预算目标写"HAP ≈ 81MB"，都是 2^20 口径。当前 85,178,530 字节 = 81.24 MiB，余量约 3.8 MiB。
+若按 10^6 口径（≤ 85,000,000 字节）则当前已超 178,530 字节——两种口径已写进手册 §10.1 与 S01，避免歧义。
+
+== 7. 未由主控复现、采信子智能体记录的项 ==
+- "模拟文件头损坏"误触后的自愈（db_provision_ms=76 mode=copy → db_ready）：过程写在 C-设备验证记录.txt 第 7 节，
+  与 A1-自愈-文件头.txt 是同一条路径，主控未再触发一次。
+- 设备端 DevCases.ets 与 tools/dump_cases.json 的一致性：以"主控独立采集后 223 条全一致"间接证明。

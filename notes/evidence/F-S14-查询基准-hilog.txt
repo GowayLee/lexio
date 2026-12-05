@@ -1,0 +1,51 @@
+12-05 09:19:28.763 31327 31327 I A00001/LiteDict: debugPage=query
+12-05 09:19:28.763 31327 31327 I A00001/LiteDict: uiMaterial_global_level=2
+12-05 09:19:28.763 31327 31327 I A00001/LiteDict: uiMaterial_immersive_supported=false
+12-05 09:19:28.763 31327 31327 I A00001/LiteDict: hds_material_types=[101]
+12-05 09:19:28.763 31327 31327 I A00001/LiteDict: EntryAbility onCreate
+12-05 09:19:28.775 31327 31327 I A00001/LiteDict: EntryAbility onWindowStageCreate
+12-05 09:19:28.776 31327 31327 I A00001/LiteDict: EntryAbility onForeground
+12-05 09:19:28.808 31327 31327 I A00001/LiteDict: loadContent pages/DevQueryCheck ok
+12-05 09:19:28.816 31327 31327 I A00001/LiteDict: db_provision_ms=0 mode=reuse size=84631552 path=/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 09:19:28.823 31327 31327 I A00001/LiteDict: db_open_ms=7 isReadOnly=true
+12-05 09:19:28.830 31327 31327 I A00001/LiteDict: db_ready user_version=1 meta_rows=5
+12-05 09:19:28.830 31327 31327 I A00001/LiteDict: === A1-1 落盘目录探测（先建空库再列目录） ===
+12-05 09:19:28.855 31327 31327 I A00001/LiteDict: databaseDir=/data/storage/el2/database/entry
+12-05 09:19:28.856 31327 31327 I A00001/LiteDict:   /data/storage/el2/database/entry/rdb/probe_empty.db-wal  0 B
+12-05 09:19:28.856 31327 31327 I A00001/LiteDict:   /data/storage/el2/database/entry/rdb/probe_empty.db-shm  32768 B
+12-05 09:19:28.856 31327 31327 I A00001/LiteDict:   /data/storage/el2/database/entry/rdb/probe_empty.db  4096 B
+12-05 09:19:28.856 31327 31327 I A00001/LiteDict:   /data/storage/el2/database/entry/rdb/ecdict.db  84631552 B
+12-05 09:19:28.856 31327 31327 I A00001/LiteDict:   /data/storage/el2/database/entry/rdb/probe_empty.db-dwr  4096 B
+12-05 09:19:28.875 31327 31327 I A00001/LiteDict: （空库已删除）
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: === A1-2 落盘与打开 ===
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: 落盘目录：/data/storage/el2/database/entry/rdb
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: 库文件路径：/data/storage/el2/database/entry/rdb/ecdict.db
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: 本轮落盘方式：reuse（copy=首次拷贝 / reuse=目标已存在直接用）
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: 落盘耗时：0 ms（打点 db_provision_ms）
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: 打开耗时：7 ms（打点 db_open_ms，isReadOnly=true）
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: 落盘文件大小：84631552 B，rawfile length=84631552 B，一致=true
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: 上次错误：（无）
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: === A1-3 sqlite 版本与 schema 版本 ===
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: SELECT sqlite_version() → 3.44.4
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: PRAGMA user_version → 1
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: meta 表（5 行）：
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict:   entries = 770611
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict:   forms = 68266
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict:   gloss_pairs = 431334
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict:   schema_version = 1
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict:   source = ECDICT basic ecdict.csv (MIT)
+12-05 09:19:28.876 31327 31327 I A00001/LiteDict: === A1-4 查询基准（各 200 次） ===
+12-05 09:19:28.908 31327 31327 I A00001/LiteDict: query_ms kind=exact n=200 p50=0 p95=1 mean=0.155 min=0 max=6
+12-05 09:19:28.909 31327 31327 I A00001/LiteDict: Q(exact)  n=200  p50=0ms  p95=1ms  mean=0.15ms  min=0ms  max=6ms
+12-05 09:19:29.758 31327 31327 I A00001/LiteDict: query_ms kind=suggest n=200 p50=4 p95=6 mean=4.235 min=3 max=9
+12-05 09:19:29.758 31327 31327 I A00001/LiteDict: Q(suggest)  n=200  p50=4ms  p95=6ms  mean=4.24ms  min=3ms  max=9ms
+12-05 09:19:29.781 31327 31327 I A00001/LiteDict: query_ms kind=gloss n=200 p50=0 p95=1 mean=0.115 min=0 max=3
+12-05 09:19:29.781 31327 31327 I A00001/LiteDict: Q(gloss)  n=200  p50=0ms  p95=1ms  mean=0.12ms  min=0ms  max=3ms
+12-05 09:19:29.809 31327 31327 I A00001/LiteDict: query_ms kind=glossPrefix n=200 p50=0 p95=1 mean=0.140 min=0 max=4
+12-05 09:19:29.809 31327 31327 I A00001/LiteDict: Q(glossPrefix)  n=200  p50=0ms  p95=1ms  mean=0.14ms  min=0ms  max=4ms
+12-05 09:19:29.831 31327 31327 I A00001/LiteDict: query_ms kind=forms n=200 p50=0 p95=1 mean=0.110 min=0 max=4
+12-05 09:19:29.831 31327 31327 I A00001/LiteDict: Q(forms)  n=200  p50=0ms  p95=1ms  mean=0.11ms  min=0ms  max=4ms
+12-05 09:19:29.831 31327 31327 I A00001/LiteDict: === A1-5 只读模式写入测试 ===
+12-05 09:19:29.832 31327 31327 I A00001/LiteDict: 只读写入被拒绝：实际错误码 code=801，message=Capability not support.
+12-05 09:19:29.832 31327 31327 I A00001/LiteDict: readonly_write_rejected code=801 message=Capability not support.
+12-05 09:19:29.832 31327 31327 I A00001/LiteDict: === 自检结束 ===

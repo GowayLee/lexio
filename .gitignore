@@ -1,0 +1,27 @@
+# ---- 构建产物（LiteDict/.gitignore 另有工程内覆盖）----
+build/
+**/build/
+.hvigor/
+**/.hvigor/
+oh_modules/
+**/oh_modules/
+node_modules/
+**/node_modules/
+**/.test/
+.cxx/
+.cache/
+.idea/
+local.properties
+.appanalyzer/
+
+# ---- Python ----
+__pycache__/
+*.pyc
+
+# ---- 可再生产物：dist/ 是 build_db.py 的输出暂存；
+#      仓库内随包的正式词库在 LiteDict/entry/src/main/resources/rawfile/ecdict.db ----
+/dist/
+
+# ---- 系统文件 ----
+.DS_Store
+Thumbs.db

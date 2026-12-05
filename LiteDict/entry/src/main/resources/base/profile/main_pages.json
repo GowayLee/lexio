@@ -1,0 +1,10 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/DevQueryCheck",
+    "pages/DevRepoCheck",
+    "pages/DevShareHost",
+    "pages/ShareLookup",
+    "pages/DevCardCompare"
+  ]
+}

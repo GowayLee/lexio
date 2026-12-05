@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="22 36 980 980">
+  <!-- LiteDict 分享入口图标 · 单色书形(透明底),供系统分享面板"查词典"入口使用 -->
+  <defs>
+    <mask id="lines" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect x="0" y="0" width="1024" height="1024" fill="#FFFFFF"/>
+      <g fill="#000000">
+        <rect x="320" y="438" width="44" height="44" rx="10"/>
+        <rect x="380" y="438" width="44" height="44" rx="10"/>
+        <rect x="320" y="498" width="44" height="44" rx="10"/>
+        <rect x="380" y="498" width="44" height="44" rx="10"/>
+        <rect x="584" y="424" width="152" height="26" rx="13"/>
+        <rect x="584" y="480" width="152" height="26" rx="13"/>
+        <rect x="584" y="536" width="120" height="26" rx="13"/>
+      </g>
+    </mask>
+  </defs>
+  <g fill="#0A59F7" mask="url(#lines)">
+    <path d="M 488 390 C 430 348, 340 334, 250 352 L 250 655 C 340 635, 430 650, 488 690 Z"/>
+    <path d="M 536 390 C 594 348, 684 334, 774 352 L 774 655 C 684 635, 594 650, 536 690 Z"/>
+  </g>
+</svg>

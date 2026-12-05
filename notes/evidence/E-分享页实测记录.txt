@@ -1,0 +1,77 @@
+E-分享页实测记录（T5 阶段 E：分享详情页正式版；模拟器 Phone_700 无头，1320×2232 px，1vp=3px，系统语言英文；2026-12-05 06:37–06:51）
+配套 hilog：notes/evidence/E-分享页-hilog.txt（各段原文；个别段落标注【补录】自当时会话输出）。
+
+=== 0. 环境与构建 ===
+- 构建链：hvigorw assembleHap --mode module -p product=default（debug）0 error；codelinter entry/src/main/ets → "No defects found"。
+- release 编译检查：hvigorw -p buildMode=release → BUILD SUCCESSFUL 0 error（检查后已重建 debug 恢复产物）。
+- 安装：hdc install -r entry-default-unsigned.hap（unsigned，模拟器）；HAP 85,479,216 字节（ls -l 实测）。
+- 任务结束后状态：debug 包已重装，force-stop 后无参数冷启回首页空输入普通态（截图 final-home，未入库存档）。
+
+=== 1. V12 分享六态（预览模式；启动命令均为 force-stop → aa start -a EntryAbility -b com.example.litedict --ps debugPage sharepage …）===
+页面几何（浅/深一致）：预览窗口顶部从状态栏下沿起，顶栏 Row y=117–261 px（高 144 px = 48 vp）。
+各状态数值（uitest dumpLayout 实测；字号/圆角为代码实现值 + 截图目测，dumpLayout 不含字号属性）：
+
+- V12-LOADING-浅.png / V12-LOADING-深.png
+  参数：--ps shareText paradigm --ps shareDelayMs 3000（深色另加 --ps colorMode dark）
+  布局：LoadingProgress 32×32 vp（96×96 px @ 612,1109）；文案 `正在查「paradigm」…` 14/20 二级色（145×20vp @ 443,1241）；顶栏 LiteDict + 关闭常驻。
+  打点：share_db_ready_ms=12；share_state 在 delay 到期后 state=SINGLE first_result 3017 ms（人为停留 3 s，非真实解析耗时）。
+- V12-SINGLE-浅.png / V12-SINGLE-深.png（paradigm，同上去掉 delay）
+  顶栏：LiteDict 文本 360×22vp @ (16,52)vp，即 16 fp/22 行高 Medium；关闭 Button 169×144 px @ (1127,117)（56×48 vp，右缘距屏幕右缘 24 px = 8 vp），文本 `关闭` 16/22 Medium font_emphasize（品牌蓝）。
+  正文：底色 background_secondary；hero `paradigm` 109×30 vp（24 fp/30 行高 Bold，dumpLayout @ (16,99)vp）；音标 `/ˈpærədaɪm/`；★+考研+GRE 标签行；中文/英文释义卡圆角 16（compact），卡内边距 12/10，释义正文 15/22；英文释义里的词（systematic 等）为一级色、不可点（clickableWords=false 生效，对照详情页蓝色可点）。
+  打点：share_state state=SINGLE hits=0 missing=0 text=paradigm；share_first_result_ms ms=3017（含 3 s delay）/深色 3012。
+- V12-LIST-浅.png / V12-LIST-深.png（--ps shareText '<39 词英文段落>'）
+  段落文本：All through that rainy October the family read Carroll aloud by the fire, and when the children reached brillig they invented meanings for slithy together, a small serendipity of shared nonsense that the whole of the household still quotes.
+  顶栏左：`找到 20 个收录词`（16/22 Medium 一级色，360×22vp）。
+  首行：`All through / 一直`（短语命中；行分隔线间距 193 px ≈ 64 vp 行高，Divider 内缩 16）；行序生僻词在前：All through → Carroll → serendipity → rainy → aloud → nonsense → invented → fire → household …（hits=20 上限生效）。
+  未收录汇总行（滚到底，D-分享-LIST汇总行-浅.png）：`另有 2 个词未收录：brillig, slithy`（14/19 二级色，bounds 1320×57 px @ y=1995，上边距 16；brillig/slithy 已对照成品库确认不在 dict）。
+  打点：share_state state=LIST hits=20 missing=2 text=All through that rainy October the famil…；share_first_result_ms ms=58。
+- V12-DETAIL-浅.png / V12-DETAIL-深.png（LIST 态点第一行后）
+  顶栏：返回 Button 144×144 px（48×48 vp 热区 @ (16,39)vp）+ `All through` 16/22 Medium maxLines(1)；hero `all through`（库内原文，24/30 Bold）；词形回退提示条不出现（短语非词形回退）。
+  打点：share_open_word word=All through → share_detail_back（预览验证返回后顶栏恢复 `找到 20 个收录词`）。
+- V12-EMPTY-浅.png / V12-EMPTY-深.png（--ps shareText asdfqwzx）
+  居中 exclamationmark_magnifyingglass 40×40 vp（120×120 px @ 600,1091）+ 16 → `没有找到收录的单词` 14/20（126×20vp）。
+  打点：share_state state=EMPTY hits=0 missing=1 text=asdfqwzx。
+- V12-UNSUPPORTED-浅.png / V12-UNSUPPORTED-深.png（--ps shareText https://example.com --ps shareIsLink 1）
+  居中文案 `暂不支持链接，请在网页中划词后分享文本` 14/20（330×20vp，左右 32，单行未折）。
+  打点：share_state state=UNSUPPORTED hits=0 missing=0 text=https://example.com。
+
+=== 2. V12 附加与边界（预览模式）===
+- D-分享-中文SINGLE-瀑布-浅.png（--ps shareText '瀑布'）：SINGLE 经 hits[0] 拼 LookupResult，展示 Q3 首位候选 `fall` 词条（瀑布按词频首位是 fall 而非 waterfall——数据序，展示格式符合规格）。
+- D-分享-中文LIST-浅.png（--ps shareText '瀑布 老师'）：LIST 两行 `老师 → teacher` / `瀑布 → fall`，格式 = 中文词 + " → " + 英文词；打点 share_state state=LIST hits=2 missing=0。
+- D-分享-空数据EMPTY-浅.png（--ps debugPage sharepage 无 shareText）：want 不存在且无预览参数 → 直接 EMPTY；打点 share_state state=EMPTY hits=0 missing=0 text=。
+- E-预览-纯中文-EMPTY.png（--ps shareText '我爱北京天安门'）：7 字汉字段 Q3 未命中 → EMPTY（missing=1）；不崩溃。
+- E-预览-超长文本-LIST.png / -滚动后.png（--ps shareText 3374 字符，hdc shell 传参无截断，hilog shareText= 全文可核）：LIST hits=20 missing=2；share_first_result_ms ms=233（< 800 ms 预算）；滚动流畅无卡顿。
+- D-分享-词库准备中-浅.png：**未拍到**。尝试 bm clean -d 后冷启预览，db copy 仅 49 ms（share_db_ready_ms=53），截图往返 > 1 s，窗口不可达；该文案仅文本与 LOADING 不同，渲染路径同一 @Builder，代码走查 + LOADING 截图佐证（如实记录为未触发）。
+
+=== 3. 真实分享链路（宿主页 → 分享（TEXT）(660,984) → All (384,1655) → LiteDict 条目 (157,950) → 嵌入页；嵌入页顶栏 y≈141–285 px）===
+- S09 单词：E-分享真实-SINGLE-paradigm.png。share_on_session_create pid=8584 → share_abouttoappear_ms=37 → share_db_ready_ms=57 → share_state state=SINGLE → **share_first_result_ms ms=58**。嵌入页全高 sheet、顶部圆角、无系统标题栏，顶栏 LiteDict/关闭正常。
+- S09 短语：E-分享真实-SINGLE-in-terms-of.png。share_db_ready_ms=59；share_state state=SINGLE hits=0 missing=0 text=in terms of；**share_first_result_ms ms=60**；正文两张无词性卡（空词性列正文顶格，规格 §8.7）。
+- S10 段落：E-分享真实-LIST-段落.png → 点首行 → E-分享真实-DETAIL-段落.png（顶栏返回+All through，正文 all through）→ 点顶栏返回 → E-分享真实-LIST-返回后.png（顶栏恢复 找到 20 个收录词）。share_state state=LIST hits=20 missing=2；**share_first_result_ms ms=104**；share_open_word word=All through；share_detail_back。
+- S11 链接：E-分享真实-UNSUPPORTED-链接.png（宿主页 share 的 utd=general.text，靠文本前缀判定）。share_state state=UNSUPPORTED hits=0 missing=0 text=https://example.com；first_result 64 ms。
+- S11 PLAIN_TEXT：E-分享真实-PLAIN_TEXT.png（host_show_ok utd=general.plain-text）。LiteDict 图标照常出现在 All sharing methods 页；share_state state=SINGLE；first_result 62 ms。→ 只声明 general.text 覆盖 plain-text 再次成立（A3 事实 3 复现）。
+- S11 空内容：**真实链路无法构造**——宿主页以空串 show 直接被 ShareKit 拒绝：host_show_failed code=1003702002 message=IPC data is oversized.（面板不弹出，截图 E-分享真实-空文本-ShareKit拒绝.png）。页面侧空文本行为由预览取证覆盖（见 2）。无崩溃。
+- S11 图片分享图标不出现：**未测**（宿主页无法构造图片分享，模拟器浏览器不可用；module.json5 只声明 general.text，机制上图片不匹配——照实记录）。
+- S12 关闭：点 `关闭`（1188,213）→ share_close_click resultCode=CLOSE → share_on_session_destroy pid=8584；ps -ef 仅剩主进程（:share 退出）；整面板关闭回宿主页（截图 E-分享真实-关闭后.png）。
+- S12 系统返回键：uitest uiInput keyEvent Back → share_on_session_destroy pid=12936；ps 仅剩主进程；面板回到首屏（Share 面板仍在，Huawei Share / All / Copy / Add to SuperHub，截图 E-分享真实-返回键后.png）——与 A3 事实 4 一致，页面未拦截返回。
+- 进程模型：嵌入页打开期间 com.example.litedict:share 独立进程（如 pid 8584/9782/10276/11923/12047/12475/12936），词库在分享进程内自 ensureReady（db_ready 57–104 ms，reuse/copy 均有）。
+
+=== 4. Pinned 固定可行性（§4.3，只探查）===
+结论：**可固定，但只在二级页生效；面板首屏方式区不渲染三方条目（含固定条目）**。
+- 入口：「All sharing methods」二级页右上角第 1 颗按钮（1008,189 120×120）= `Edit pinned items`（截图 E-分享-Pinned-编辑页.png）。右上角第 2 颗（1152,189）是关闭面板的 ×。
+- 编辑页分两区：`Drag to sort pinned items`（默认只有 Huawei Share）与 `Tap to pin`（LiteDict 查词典 在此）。点 LiteDict 图标（157,1055）即移入上区（红色 − 角标，截图 E-分享-Pinned-编辑页-已移入固定.png），点 ✓（1008,189，中心 1068,249）保存。
+- 固定后：「All sharing methods」页 Pinned 分区 = Huawei Share + LiteDict 查词典（E-分享-Pinned-二级页.png，LiteDict 居第 2 位；拖拽可排序）。
+- 面板首屏：方式区仍只有 Huawei Share / All 两个固定项，固定后的 LiteDict **不出现**（E-分享-Pinned-面板首屏.png）。
+- 长按条目：uitest uiInput longClick 无菜单弹出，直接进入 LiteDict 嵌入页（E-分享-Pinned-长按.png）。
+- 未撤销固定（按任务要求保留）。
+
+=== 5. 回归 ===
+- 改 Index.ets（pinnedGloss 改调 text/DictParse.fallbackGloss）：D-首页-anesthetised-浅-重拍.png，dumpLayout 文本 `anesthetise的过去式 / 过去分词`（408×19vp @ (16,138)vp）——文案一字不差。
+- 改 WordEntryView.ets（新增 clickableWords，默认 true）：D-详情-paradigm-回归.png，英文释义 systematic/arrangement 等仍品牌蓝；点 systematic → hilog `detail_word_click word=systematic` → 压栈 `detail_ready_ms word=systematic ms=14 found=true`（D-详情-paradigm-回归-点词后.png）。
+- codelinter 0 缺陷；debug 构建 0 error；release 构建 0 error（已恢复 debug 产物 85,479,216 字节）。
+
+=== 6. 规格疑问与新发现（详见 API_NOTES §10.6）===
+1. 任务书 §1.1 写「the of 之类未收录功能词」：实测 the/of **在库**（ECDICT 收录高频功能词）。为保证 LIST 有未收录汇总行，宿主页/预览段落改用实测不在库的 brillig、slithy（Jabberwocky 造词）。
+2. 任务书 §1.1 汇总行 14/19 font_secondary 上边距 16，与 DESIGN §4.6「12/18 三级色，上 12 下 16」不一致；按任务书执行（任务书为主控最新口径）。
+3. 空文本分享在宿主侧即被 ShareKit 拒绝（1003702002），「空内容」场景系统上到不了嵌入页。
+4. 「瀑布 → waterfall」示例：实际 Q3 词频首位是 fall，行内英文词以查询层返回为准（格式 `中文 → 英文` 不变）。
+5. dumpLayout 抓不到 UIExtension 嵌入页节点（能抓到分享面板本体与宿主窗口）；嵌入页布局数值以预览模式（同代码主进程渲染）dumpLayout 为准，真实嵌入页用截图核对。

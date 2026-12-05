@@ -1,0 +1,68 @@
+A3 实测记录（模拟器 Phone_700，HarmonyOS 7.0.0 API 26，1320×2232 px，系统语言英文；2026-12-05 03:55–04:10）
+
+=== 进程（事实 6，嵌入页打开期间实测）===
+$ ps -ef | grep litedict
+20020064  23971  149 0 03:56:14 ?  com.example.litedict          ← 主进程（进程名 = 包名）
+20020064  28279  149 0 04:00:22 ?  com.example.litedict:share    ← 分享扩展进程（module.json5 未配 extensionProcessMode，默认 bundle → 独立进程，名字 = 包名:share）
+
+=== 关键时序（事实 7，各次进入汇总）===
+onSessionCreate → aboutToAppear：41 / 45 / 34 / 40 ms（4 次进入）
+onSessionCreate → 首帧（onDidBuild + 1 tick）：89 / 85 / 61 ms
+分享进程 db_ready 相对 onSessionCreate：113 / 59 / 53 / 48 / 94 ms
+（首开为 copy 113/94 ms；词库已在目录后为 reuse 48–59 ms）
+
+=== 两进程并发首启（事实 9，3 轮；流程：卸载重装 → 开 App → 宿主页点"分享且主进程同时预热词库" → 立即选"查词典"）===
+R1（04:06:03–04:06:07）：主 2810 mode=copy 61 ms；分享 3014 mode=reuse 1 ms；无 cleanup_tmp / 失败日志
+R2（04:06:36–04:06:38）：主 3698 mode=copy 58 ms；分享 3804 mode=reuse 3 ms；无异常
+R3（04:06:57–04:06:59）：主 4286 mode=copy 49 ms；分享 4382 mode=reuse 2 ms；无异常
+每轮结束后 rdb 目录 ls：仅 ecdict.db（无 .tmp 残留）
+sha256sum（R1/R2/R3 三轮一致）：
+b53e0c396f493cf678e9cfad3c035e9a65ac44989a5c921f2e5f1ea59097cf90  /data/app/el2/100/database/com.example.litedict/entry/rdb/ecdict.db
+R3 之后冷启动一次：目录仍只有 ecdict.db，无 .tmp 残留。
+时序说明：从"点预热+分享"到"分享面板弹出并点中查词典"实际间隔约 2.5 s，主进程 copy 49–61 ms 早已 rename 完成，
+故分享进程每次都是 reuse；UI 操作下无法制造 <50 ms 的真并发窗口（照实记录）。双方日志均无 cleanup_tmp 行：
+任何一方启动时目录里都不存在满 60 s 年龄的 .tmp（60 s 年龄保护未误删"正在写"的对方 tmp）。
+
+=== 事实 3：utd 实测 ===
+以 TEXT（general.text）分享：面板出现入口（All sharing methods 页内），嵌入页收 record[0].utd=general.text、content=paradigm 完整。
+以 PLAIN_TEXT（general.plain-text）分享：面板同样出现入口；嵌入页收 record[0].utd=general.plain-text、content=paradigm 完整。
+两次 want.type / want.uri 均为空字符串（分享数据只经 getSharedData 取，不在 want 上）。
+结论：只声明 general.text 即可覆盖 general.plain-text（父类型匹配子类型，手册 §9.1 假设成立，无需追加声明）。
+
+=== 事实 1/2：面板与嵌入页形态 ===
+面板首屏"方式区"仅有 Huawei Share + All 两个固定项；我们的入口不出现在首屏方式区，
+要点 All → "All sharing methods" 二级页（截图 A3-面板-全部分享方式.png）才见"LiteDict / 查词典"。
+系统日志：Query abilities by summary {"general.text":1} → Filter [70]: 1 abilities → Generated 2 apps → Cache: share[1]，
+说明目标扫描已命中我们，只是首屏方式区不渲染三方应用（该二级页为分栏列表：Pinned / 其余应用）。
+嵌入页形态：全高 sheet，盖住宿主页，顶部圆角，上边界约在状态栏下缘；
+页面根组件实测 440×697 vp = 1320×2091 px（屏幕 2232 px，顶部留出 141 px）。
+无系统自带标题栏 / 返回 / 关闭控件，页面需自带顶栏与关闭。
+拖拽 sheet 顶边（uinput 注入 150→1400 px）不改变高度、不关闭，windowSizeChange / avoidAreaChange 均未触发。
+面板 sheet 参数（系统日志）：sheet max height: 697（vp，与实测页面高度一致）。
+
+=== 事实 4：返回行为 ===
+系统返回键（uitest uiInput keyEvent Back）：嵌入页销毁（share_on_session_destroy）→ 回到分享面板（面板仍在，未关闭）。
+边缘返回手势：uitest uiInput（x=8/2/0，快/慢）与 uinput -T 注入（x=2/1，含 400 ms 慢滑）共 5 次均未触发系统返回；
+x=8 慢滑触发的是系统侧边应用栏（launcher dock）。模拟器上无法合成该手势，留待真机补充（记为未完成项）。
+
+=== 事实 5：滚动 ===
+嵌入页内 40 行英文句子 List 滚动正常（swipe 1800→600 后行 7–17 可见，滚动条出现，无卡顿/白屏）：
+截图 A3-嵌入页-滚动前.png / A3-嵌入页-滚动后.png。
+宿主页（分享发起方）自身滚动未被面板影响（页面为固定布局， TextArea 可编辑，截图 A3-宿主页.png）。
+
+=== 事实 8：首启经分享进入 ===
+04:03 卸载重装 → 04:03:58 开 App（首页不预热，日志确认无 db_provision）→ 宿主页分享 paradigm → 选"查词典"。
+分享进程 pid 32280：share_db_preparing → db_provision_ms=49 mode=copy → share_db_ready_ms=94 → db_ready user_version=1。
+页面文案："词库状态：词库就绪（db_ready 相对 onSessionCreate 94 ms）"（截图为 04:05 实拍）。
+
+=== 事实 10：浏览器划词（尽力而为，未成功）===
+com.huawei.hmos.browser 启动正常，但主页永久转圈（loading ring）；三种方式均无法加载页面：
+a) aa start -U https://example.com；b) 点搜索框 + uitest uiInput inputText + Enter（文本未进框，placeholder 未变）；
+c) aa start -U http://1.1.1.1（IP 直连）。网络本身可用：模拟器内 ping 1.1.1.1 通（307 ms）、ping example.com DNS 正常解析。
+结论：模拟器浏览器无法加载网页 → 无英文文本可划词，未完成。同 API 路径（sendData → 面板 → 嵌入页）已由宿主页全链路覆盖。
+
+=== 其他坐标备忘（自动化复用）===
+宿主页：分享（TEXT）(660,984)；PLAIN_TEXT (660,1152)；分享且预热 (660,1320)
+首页（新装首启）：查询自检 (660,1151)；分享自测 (660,1343)
+分享面板：All 图标 (384,1655)；All sharing methods 页内 LiteDict 条目 (157,950)
+嵌入页：关闭按钮 (1188,213)
