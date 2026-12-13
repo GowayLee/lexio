@@ -347,3 +347,10 @@ export default class DictShareExt extends ShareExtensionAbility {
 - **`bindSheet` 参数可抽成导出函数给多个入口共用**：返回类型直接写 ArkUI 全局声明的 `SheetOptions`（无需 import），`systemMaterial` 等对象在函数内构造即可；内容换成 `@ComponentV2` 后宿主页照旧用 `@Local` + `!!` 双向绑定管可见性（写法见 `view/AboutSheet.ets` 头注释）。
 - **文字标签扩大热区**：透明 `Button(ButtonType.Normal)`（`backgroundColor` 透明、`borderRadius(0)`、`padding` 撑到 48vp 高）包住 `Text`，外包全宽 `Row` + `justifyContent(FlexAlign.Center)` 居中、外层不可点——字标两侧空白不触发（`uitest click` 实测），字面位置与原 `Text.position({ y })` 写法逐像素一致（上内边距的 9 从 y 里扣回：行高 30 + 上 9 → y = heroY − 63）。
 - **`dumpLayout` 只导出屏幕内节点**：半模态内容滚出可视区的部分（底部的版本号、追加其后的面板）不出现在布局树里，自动化要先 `uiInput swipe` 滚到目标再取坐标；连点类操作用单条设备端 shell 循环（`for i in 1 … 7; do uitest uiInput click x y; done`）保证间隔小于判定窗口。
+
+### 10.11 "关于"页外链跳转、剪贴板写入与双档半模态（v1.7，2026-12-14，模拟器实测）
+
+- **零权限拉起系统浏览器**：`UIAbilityContext.openLink(url, { appLinkingOnly: false })` 不需要声明任何网络或跳转权限（`module.json5` 维持无 `requestPermissions`），API 12+ 官方推荐方式；模拟器实测可直接拉起内置 Browser 打开 `https://github.com/GowayLee/lexio` 并触发应用退后台（`EntryAbility onBackground`）。异常 `.catch` 时降级为 `pasteboard.getSystemPasteboard().setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, url))`（写入剪贴板同样免权限，API 12+ 仅读取剪贴板受权限管控）+ `getUIContext().getPromptAction().showToast(...)`（不设背景色自动继承系统材质）。
+- **`LongPressGesture` 与 `onClick` 共存防串触**：列表行同时绑定 `.onClick(...)` 和 `.gesture(LongPressGesture({ repeat: false, duration: 400 }))` 时，为避免长按抬手顺带触发 `onClick` 误跳外链，在 `onAction` / `onActionEnd` 记录时间戳并在 `onClick` 入口用 350ms 窗口过滤——保留标准 `onClick` 兼容读屏与 `uitest click`，实测 `longClick` 只触发复制、后续 `click` 正常拉起浏览器。
+- **`bindSheet` 两档高度与拖拽条避让**：`detents: [SheetSize.MEDIUM, SheetSize.LARGE]` 会由系统自动绘制顶部拖拽条；内容若直接用根 `Scroll` 顶满，滚动时上方文字会顶到拖拽条处被半截截断。外包 `Column().padding({ top: 18 })` 再放 `Scroll().layoutWeight(1)`，既不影响初始静态构图，又让滚动内容在拖拽条下方 18vp 处干净裁切。
+- **卡片内行分隔线与按压态圆角**：SDK 26 的 `Divider()` 无 `startMargin`/`endMargin`，用 `.margin({ left: 46, right: 16 })` 对齐行内文本起点；卡片容器设 `.borderRadius(20).clip(true)`，首尾行触发 `stateStyles.pressed`（`interactive_pressed`）时自动贴合卡片圆角不露方角，且 `stateStyles.normal` 显式给 `Color.Transparent` 防松手残留。

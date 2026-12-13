@@ -31,7 +31,7 @@
 | F5 | 分享详情页（单词 / 短语 / 句子 / 段落） | `shareability/*`、`pages/ShareLookup.ets`、`DictRepository.resolveText` | 探针：A3 十一项事实（本文 A3 节）；解析规则：设备比对 r–series 68 条全一致；正式页：`V12-*` 十二张 + `E-分享真实-*` 十张、`E-分享页实测记录.txt` | ✅ 模拟器（正式页六态 + ERROR 态、预览模式、真实链路 S09–S12；主控看图 + 独立复测；见"阶段 E"） |
 | F6 | 本地词库（770,611 条，随包预置 SQLite，只读打开） | `tools/build_db.py`、`dist/ecdict.db`、`rawfile/ecdict.db`、`store/DictDb.ets` | `tools/README.md` 第四节；黄金集 109 条断言；`A1-主控独立复测.txt`（设备端 sha256 == 正式库 `b53e0c39…cf90`，只读打开，写入报 801） | ✅ 已验收 |
 | F7 | 沉浸光感（首页 / 详情页标题栏、关于半模态、系统弹层材质） | `HdsNavigation` / `HdsNavDestination` 的 `systemMaterialEffect`；`bindSheet.systemMaterial` | 三个材质查询值（`A2-材质查询值.txt`：level=2 / immersive=false / types=[101]）；上滑滚动态实测（首页与详情页同机制：磨砂层 + 1 px 分割线）；S13（真机） | 🔄 首页 / 详情页标题栏与关于半模态的材质均已接，模拟器结构通过（无光感，只见降级表现）；真机材质视觉 ⏸（nova 16 未连接） |
-| F8 | 关于与数据来源（版本、ECDICT 署名、MIT 全文） | `view/AboutSheet`（v1.6 抽出；入口：首页 hero 字标点按 + 详情页标题栏 ⓘ，两页各自 `bindSheet`）；`string.json` | V13 截图（主控修正 MIT 全文断行后重拍）、`D2-主控-release-关于面板-浅.png`；v1.6 首页入口 `V13b-*.jpeg` 6 张 | ✅ 模拟器（debug 与 release 包各验一次；v1.6 首页字标入口另验，见"主页字标"关于"入口"节）；真机 ⏸ |
+| F8 | 关于与数据来源（开发者 / 开源仓库 / 版权 / 版本 / ECDICT 署名 / 双 MIT 全文） | `view/AboutSheet`（v1.6 抽出、v1.7 改版；入口：首页 hero 字标点按 + 详情页标题栏 ⓘ，两页各自 `bindSheet`）；`string.json` | V13 截图、`D2-主控-release-关于面板-浅.png`；v1.6 `V13b-*.jpeg` 6 张；v1.7 `V13c-*.jpeg` 6 张 | ✅ 模拟器（debug / release / v1.6 首页入口 / v1.7 改版与外链交互均验，见对应章节）；真机 ⏸ |
 | F9 | 调试工具（仅 debug） | `pages/DevQueryCheck.ets`、`pages/DevShareHost.ets`、`pages/DevRepoCheck.ets` | `A1-*`、`A3-*`、`C-*` 证据均由这些页面产出；`--ps debugPage query\|share\|repo\|card` 直达 | ✅ 已验收（`DevCardCompare` 释义卡对比页已用于 A2 裁决；后续新增的调试入口随阶段补） |
 
 ### S · 手册 §12 验收矩阵（逐项结果见下文同名章节）
@@ -64,7 +64,7 @@
 | V07–V10 | 详情页（paradigm / run / ran 回退 / 超长词目） | ✅ 模拟器（主控逐张看图 + 数值核对；另补拍 score 多标签换行、anesthetised 深色紧凑）；**v1.3 雾幕 + 内容块边界真机复核 ✅（`v13-详情*.jpeg`）** |
 | V11 | 中文候选页 | ✅ 模拟器（重拍图主控已审，浅 / 深）；**v1.3 真机复核 ✅（`v13-中文候选页浅色.jpeg`）** |
 | V12 | 分享六态 | ✅ 模拟器（浅 / 深 12 张，主控逐张看图；`dumpLayout` 数值经主控在预览页独立复测——UIExtension 嵌入页抓不到节点，见偏离 19） |
-| V13 | "关于"半模态 | ✅ 模拟器（主控修正 MIT 全文断行后重拍，浅 / 深；release 包入口另验） |
+| V13 | "关于"半模态 | ✅ 模拟器（v1.7 改版重拍浅 / 深首屏、全览、许可展开、3.2× 最大字号共 6 张 `V13c-*.jpeg`；release 包入口另验） |
 | V13b | 首页 · 点字标开"关于"（v1.6） | ✅ 模拟器（浅 / 深；字标位置与 v1.1 基线逐像素一致，见"主页字标"关于"入口"节） |
 | V14 | 调试页 | ✅ 模拟器（四个调试页 + 两个破坏性操作确认框截图 `F-V14-*.png`，主控已看图） |
 | V15 | 最大系统字号下的 V02 与 V07 | ✅ 模拟器（`--ps fontScale max`=3.2，首页 / 详情页两张 `F-V15-*.png`，主控已看图） |
@@ -471,6 +471,23 @@
 
 **未验**：真机 nova 16 未连接，按压反馈观感与点按手感待下次装机复验；读屏对「关于 Lexio」的播报 ⏸（模拟器无读屏，`dumpLayout` 不导出 `accessibilityText`，见偏离 21）。
 
+## "关于"半模态扉页改版（开发者、开源仓库与双 MIT 许可，2026-12-14 v1.7）— 模拟器验证通过（真机待复验）
+
+**用户需求**：在应用信息页加入开发者信息（Hauryn Lee，与包名 `me.hauryn.litedict` 对齐）、开源仓库地址（`https://github.com/GowayLee/lexio`）、开源协议与版权信息，追求走心且克制的独立开发者质感。
+
+**实现**：
+- `view/AboutSheet.ets` + `string.json`：顶部新增三枚硬核徽章（`v1.0.0` / `零权限` / `MIT 开源`）；内容分为「关于与开源」（开发者 `Hauryn Lee`、开源仓库 `github.com/GowayLee/lexio`、版权与开源协议 `MIT License · © 2026 Hauryn Lee`）与「词库数据」（`ECDICT · 收录 770,611 词条`、词库许可）两张 20vp 圆角卡，两份 MIT 全文默认折叠、点按在内嵌浅底框展开（可长按选取复制）；底部为两行扉页落款，继续承载 DEBUG 7 连点开发者工具入口。
+- `aboutSheetOptions` 的 `detents` 扩为 `[SheetSize.MEDIUM, SheetSize.LARGE]`，外层预留 18vp 避让系统拖拽条；外链统一走 `UIAbilityContext.openLink(url, { appLinkingOnly: false })`（**零权限零网络**），异常时自动降级写入系统剪贴板并弹原生 Toast；长按 400ms 直接复制链接并加抬手防串触保护；两处外链行抽成单参对象接口 `AboutLinkRowParams` 的 `@Builder`（按引用传参确保异步词条数刷新）。
+
+**验证（Phone_700 模拟器，1320×2232 px，uninstall + install 干净装机）**：
+- **静态检查与构建**：`codelinter entry/src/main/ets/view/AboutSheet.ets` 0 缺陷；`hvigorw assembleHap` 0 error、`AboutSheet.ets` 0 warn。
+- **视觉与布局（均已看图）**：`MEDIUM` 首屏完整展现标头 + 徽章 +「关于与开源」整卡（`V13c-关于首屏-浅.jpeg` / `-深.jpeg`）；`MEDIUM` 内滚动顶部在拖拽条下方 18vp 干净裁切；拖至 `LARGE` 一屏呈现全部两张卡与扉页落款（`V13c-关于全览-浅.jpeg` / `-深.jpeg`）；`770,611` 词条数经单参 `linkRow` 异步渲染命中。
+- **折叠展开**：点按「版权与开源协议」展开 Lexio MIT 全文（`V13c-关于许可展开-浅.jpeg`），再点收起；点按「词库许可」确认 ECDICT MIT 全文展开（`Copyright (c) 2025 Linwei` + `Permission is hereby granted`）。
+- **外链与剪贴板交互**：最终包从首页点字标打开面板 → 长按开源仓库行触发 `about_link_copied url=https://github.com/GowayLee/lexio` + 系统原生胶囊 Toast「已复制仓库链接」（未误触外链）→ 轻点开源仓库行触发 `about_link_open url=https://github.com/GowayLee/lexio` + `EntryAbility onBackground` 成功拉起系统浏览器。
+- **回归与大字号**：底部落款 7 连点展开开发者工具面板正常（`dev_tools_tap count=1..7` → `dev_tools_open`，`开发者工具（仅调试构建）` 渲染）；详情页 `--ps detailWord paradigm --ps openAbout 1` 回归一致；3.2× 最大字号下副标题居中折行、「开发者」与 `Hauryn Lee` 自动整行落排不拆词（`V13c-关于最大字号-浅.jpeg`）。
+
+**未验**：真机 nova 16 的沉浸光感材质表现与拉起真机浏览器体验待下次装机复验；无浏览器设备的降级分支经代码审查、模拟器已内置浏览器未走到失败分支。
+
 ## 阶段 F · 性能与整体验收 — 模拟器验收完成（S16 内存一项未达标，已记录方案）
 
 子智能体 T6 交付（2026-12-05 09:40）：`entryability/EntryAbility.ets` 新增 `--ps fontScale max|<n>` / `autoDetail <n>` / `autoType 1`；`text/DictParse.ets` 新增 `squashSpaces`（显示层压连续空白，查询输出零改动）；`Index.ets` / `ShareLookup.ets` / `WordEntryView.ets` 渲染处接入；`DevQueryCheck.ets` 破坏按钮加确认框、`DevRepoCheck.ets` 新增 debug-only「清除词库落盘数据」按钮（同款确认框）；`WordDetail.ets` 加 autoDetail 就绪计数。黄金集 19/19 回归 PASS。构建 0 error、`codelinter` 0 缺陷。
@@ -535,6 +552,7 @@
 - V07–V10 词条详情页（paradigm / run / ran 回退 / 超长词目）— ✅ 模拟器：浅 / 深各一张，主控逐张看图 + `dumpLayout` 数值核对。
 - V13 关于半模态 — ✅ 模拟器：主控修正后重拍。
 - V13b 首页点字标开"关于"（v1.6）— ✅ 模拟器：浅 / 深 hero 与面板、详情页 ⓘ 回归、开发者工具面板，共 6 张 `V13b-*.jpeg`。
+- V13c "关于"扉页改版（v1.7）— ✅ 模拟器：首屏浅/深、全览浅/深、许可展开、3.2× 最大字号，共 6 张 `V13c-*.jpeg`。
 - V12 分享六态 — ✅ 模拟器（阶段 E，浅 / 深 12 张）。
 - V14 调试页、V15 最大字号 — ✅ 模拟器（阶段 F，`F-V14-*.png` / `F-V15-*.png`）。
 

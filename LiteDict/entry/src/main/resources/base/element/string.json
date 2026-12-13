@@ -153,28 +153,104 @@
       "value": "轻量中英词典 · 本地离线"
     },
     {
-      "name": "about_data_source",
-      "value": "数据来源"
+      "name": "about_badge_version",
+      "value": "v%s"
     },
     {
-      "name": "about_data_name",
-      "value": "ECDICT（skywind3000/ECDICT）"
+      "name": "about_badge_zero_perm",
+      "value": "零权限"
+    },
+    {
+      "name": "about_badge_open_source",
+      "value": "MIT 开源"
+    },
+    {
+      "name": "about_section_project",
+      "value": "关于与开源"
+    },
+    {
+      "name": "about_developer_label",
+      "value": "开发者"
+    },
+    {
+      "name": "about_developer_name",
+      "value": "Hauryn Lee"
+    },
+    {
+      "name": "about_repo_label",
+      "value": "开源仓库"
+    },
+    {
+      "name": "about_repo_display",
+      "value": "github.com/GowayLee/lexio"
+    },
+    {
+      "name": "about_app_license_label",
+      "value": "版权与开源协议"
+    },
+    {
+      "name": "about_app_license_summary",
+      "value": "MIT License · © 2026 Hauryn Lee"
+    },
+    {
+      "name": "about_app_license_full",
+      "value": "MIT License\n\nCopyright (c) 2026 Hauryn Lee (Haoyuan Li)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+    },
+    {
+      "name": "about_section_data",
+      "value": "词库数据"
+    },
+    {
+      "name": "about_dict_name",
+      "value": "ECDICT"
+    },
+    {
+      "name": "about_dict_repo_only",
+      "value": "skywind3000/ECDICT"
+    },
+    {
+      "name": "about_dict_repo_with_count",
+      "value": "skywind3000/ECDICT · 收录 %s 词条"
+    },
+    {
+      "name": "about_dict_license_label",
+      "value": "词库许可"
     },
     {
       "name": "about_license_line",
       "value": "MIT License · Copyright (c) 2025 Linwei"
     },
     {
-      "name": "about_entries_count",
-      "value": "收录 %s 个英文词条"
-    },
-    {
       "name": "about_license_full",
       "value": "MIT License\n\nCopyright (c) 2025 Linwei\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
     },
     {
-      "name": "about_version",
-      "value": "版本 %s"
+      "name": "about_footer_copyright",
+      "value": "© 2026 Hauryn Lee · 版本 %s"
+    },
+    {
+      "name": "about_footer_colophon",
+      "value": "Crafted for HarmonyOS · 开源 · 离线 · 克制"
+    },
+    {
+      "name": "about_toast_copied",
+      "value": "已复制仓库链接"
+    },
+    {
+      "name": "a11y_about_open_repo",
+      "value": "在浏览器中打开 Lexio 开源仓库，长按可复制链接"
+    },
+    {
+      "name": "a11y_about_open_ecdict",
+      "value": "在浏览器中打开 ECDICT 词库仓库，长按可复制链接"
+    },
+    {
+      "name": "a11y_about_app_license",
+      "value": "展开或收起 Lexio MIT 许可全文"
+    },
+    {
+      "name": "a11y_about_dict_license",
+      "value": "展开或收起 ECDICT MIT 许可全文"
     },
     {
       "name": "share_app_name",

@@ -1,5 +1,9 @@
 /**
- * "关于"半模态的内容（DESIGN §5.5）：应用图标 → 名称 → 定位 → 数据来源 / 协议 / 词条数信息块 → 版本号。
+ * "关于"半模态的内容（DESIGN §5.5）：
+ *   顶部品牌标头（图标 / 名称 / 定位 / 版本·零权限·MIT 开源胶囊）
+ *   → "关于与开源"卡（开发者 Hauryn Lee / GitHub 仓库跳转与长按复制 / 应用版权与可展开 MIT 全文）
+ *   → "词库数据"卡（ECDICT 上游仓库与词条数 / 可展开 ECDICT MIT 全文）
+ *   → 底部扉页落款（版本与版权签名；DEBUG 构建下 800ms 内连点 7 次解锁开发者工具）。
  *
  * 两个入口共用本组件：
  *   - 首页 hero 字标（pages/Index，点按打开）；
@@ -8,21 +12,40 @@
  * 宿主的 aboutBuilder 里放 `AboutSheet()`；面板参数统一取本文件导出的 aboutSheetOptions，两处不会漂移。
  *
  * 数据：版本名走 bundleManager（异步，取不到保持 1.0.0）；词条数取词库 meta.entries（订阅 DictDb，READY 后填入）。
+ * 外链：通过 UIAbilityContext.openLink（appLinkingOnly: false）交由系统浏览器打开，不申请网络权限；
+ *       若设备无可用浏览器，自动降级为写入剪贴板并弹轻提示。长按仓库行同样直接复制链接。
  *
- * 隐藏开发者工具（仅 DEBUG 构建）：版本号 800ms 内连点 7 次展开 / 收起，或 --ps devTools 1
+ * 隐藏开发者工具（仅 DEBUG 构建）：底部落款 800ms 内连点 7 次展开 / 收起，或 --ps devTools 1
  * （面板长在"关于"里，需配合 --ps openAbout 1）；含 4 个自测页入口 + 帧率诊断与 120Hz 请求测试。
  * release 构建里 onVersionTap 直接返回、面板不渲染，发版验收界面与正式版一致。
  * 自测页经 router 压在新页面上，返回时系统已收起半模态（onDisappear 置回不可见）；再打开"关于"
  * 面板仍是展开态（展开标志放模块级 devToolsExpanded），滚到底即可继续点其它入口。
  */
-import { bundleManager } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
-import { display, uiMaterial } from '@kit.ArkUI';
+import { bundleManager, common } from '@kit.AbilityKit';
+import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
+import { display, LengthMetrics, uiMaterial } from '@kit.ArkUI';
 import { displaySync } from '@kit.ArkGraphics2D';
 import { DictDb } from '../store/DictDb';
 import { DictDbState, MetaRow } from '../model/DictTypes';
 import { logInfo, logError } from '../common/Logger';
 import BuildProfile from 'BuildProfile';
+
+/** 外部仓库链接（通过系统 openLink 拉起浏览器，应用本身保持零权限零网络） */
+const LEXIO_REPO_URL = 'https://github.com/GowayLee/lexio';
+const ECDICT_REPO_URL = 'https://github.com/skywind3000/ECDICT';
+
+/** 长按结束后短时间内忽略同一次抬手触发的 onClick（ms） */
+const LONG_PRESS_CLICK_GUARD_MS = 350;
+
+/** 外链行 @Builder 的单参数对象接口（按引用传参，确保异步词条数变化后 UI 刷新） */
+interface AboutLinkRowParams {
+  icon: Resource;
+  title: Resource;
+  subtitle: Resource;
+  subtitleEmphasized: boolean;
+  url: string;
+  accessibility: Resource;
+}
 
 /**
  * 开发者工具面板的展开态（仅 DEBUG 路径读写）：半模态内容随关闭销毁重建，展开态只放 @Local 会丢，
@@ -57,12 +80,13 @@ function aboutEntriesCountText(rows: MetaRow[]): string {
 }
 
 /**
- * "关于"半模态的 bindSheet 参数（DESIGN §5.5）：detent 中等 + systemMaterial THICK
- * （不设背景色 / 不加模糊 / 不加阴影）。onDisappear 由宿主把自己的可见性置回 false。
+ * "关于"半模态的 bindSheet 参数（DESIGN §5.5）：初始中等高度、支持上滑展开到大屏
+ * （[SheetSize.MEDIUM, SheetSize.LARGE]）+ systemMaterial THICK（不设背景色 / 不加模糊 / 不加阴影）。
+ * onDisappear 由宿主把自己的可见性置回 false。
  */
 export function aboutSheetOptions(onDisappear: () => void): SheetOptions {
   const options: SheetOptions = {
-    detents: [SheetSize.MEDIUM],
+    detents: [SheetSize.MEDIUM, SheetSize.LARGE],
     systemMaterial: new uiMaterial.ImmersiveMaterial({ style: uiMaterial.ImmersiveStyle.THICK }),
     onDisappear: onDisappear
   };
@@ -75,6 +99,10 @@ export struct AboutSheet {
   @Local versionName: string = '1.0.0';
   /** meta.entries 千位分隔文本；空串表示还没取到 */
   @Local entriesCount: string = '';
+  /** Lexio 应用 MIT 许可全文是否展开 */
+  @Local private appLicenseExpanded: boolean = false;
+  /** ECDICT 词库 MIT 许可全文是否展开 */
+  @Local private dictLicenseExpanded: boolean = false;
   /** 开发者工具面板是否展开（仅 DEBUG：版本号连点 7 次 / --ps devTools 1） */
   @Local private devToolsVisible: boolean = devToolsExpanded;
   /** 当前屏幕刷新率（Hz；0 = 未取到） */
@@ -85,9 +113,11 @@ export struct AboutSheet {
   @Local private fpsProbeFrames: number = 0;
   /** 帧率探针的轻量绘制驱动（0/1 交替，保证每帧有真实绘制请求） */
   @Local private fpsProbeTick: number = 0;
-  /** 版本号连点计数 / 上次点击时刻（间隔超过 800ms 重置） */
+  /** 底部落款连点计数 / 上次点击时刻（间隔超过 800ms 重置） */
   private devTapCount: number = 0;
   private devTapLastMs: number = 0;
+  /** 最近一次长按抬手时刻，用于阻止长按结束后同一次松手误触发 onClick */
+  private lastLongPressEndMs: number = 0;
   /** 帧率探针 DisplaySync 实例与 10s 自动停止定时器 */
   private fpsSync: displaySync.DisplaySync | undefined = undefined;
   private fpsProbeTimer: number = -1;
@@ -138,6 +168,51 @@ export struct AboutSheet {
         });
     } catch (e) {
       // 保持默认 1.0.0
+    }
+  }
+
+  /** 写入系统剪贴板并弹系统材质轻提示（写入剪贴板无需权限；Toast 不设背景色自动继承光感材质） */
+  private copyLinkWithToast(url: string): void {
+    try {
+      const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, url);
+      pasteboard.getSystemPasteboard().setData(data)
+        .then((): void => {
+          logInfo(`about_link_copied url=${url}`);
+          try {
+            this.getUIContext().getPromptAction().showToast({
+              message: $r('app.string.about_toast_copied'),
+              duration: 1800
+            });
+          } catch (toastErr) {
+            logError(`about_toast_failed ${JSON.stringify(toastErr)}`);
+          }
+        })
+        .catch((err: BusinessError): void => {
+          logError(`about_link_copy_failed code=${err.code} message=${err.message}`);
+        });
+    } catch (err) {
+      logError(`about_link_copy_throw ${JSON.stringify(err)}`);
+    }
+  }
+
+  /** 交由系统浏览器打开外部仓库链接；无浏览器或调用失败时无缝降级为复制链接 */
+  private openExternalLink(url: string): void {
+    if (Date.now() - this.lastLongPressEndMs < LONG_PRESS_CLICK_GUARD_MS) {
+      return;
+    }
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      ctx.openLink(url, { appLinkingOnly: false })
+        .then((): void => {
+          logInfo(`about_link_open url=${url}`);
+        })
+        .catch((err: BusinessError): void => {
+          logError(`about_link_open_failed url=${url} code=${err.code} message=${err.message}`);
+          this.copyLinkWithToast(url);
+        });
+    } catch (err) {
+      logError(`about_link_open_throw url=${url} ${JSON.stringify(err)}`);
+      this.copyLinkWithToast(url);
     }
   }
 
@@ -314,94 +389,390 @@ export struct AboutSheet {
   // ===== 面板内容（DESIGN §5.5）=====
 
   @Builder
-  aboutInfoBlock() {
+  sectionLabel(label: Resource) {
+    Text(label)
+      .fontSize(13)
+      .lineHeight(18)
+      .fontWeight(FontWeight.Medium)
+      .fontColor($r('sys.color.font_tertiary'))
+      .width('100%')
+      .padding({ left: 4, right: 4 })
+      .margin({ bottom: 8 })
+  }
+
+  @Builder
+  licenseExpandedBox(text: Resource) {
     Column() {
-      Text($r('app.string.about_data_source'))
-        .fontSize(14)
-        .lineHeight(19)
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('sys.color.font_secondary'))
-        .width('100%')
-      Text($r('app.string.about_data_name'))
-        .fontSize(16)
-        .lineHeight(22)
+      Text(text)
+        .fontSize(11)
+        .lineHeight(17)
         .fontWeight(FontWeight.Regular)
-        .fontColor($r('sys.color.font_primary'))
+        .fontColor($r('sys.color.font_tertiary'))
         .width('100%')
-        .margin({ top: 8 })
-      Text($r('app.string.about_license_line'))
+        .copyOption(CopyOptions.LocalDevice)
+    }
+    .width('100%')
+    .padding(12)
+    .borderRadius(12)
+    .backgroundColor($r('sys.color.comp_background_secondary'))
+  }
+
+  /** 外链行（开源仓库 / ECDICT 共用）：轻点拉起浏览器，长按或无浏览器自动复制链接 */
+  @Builder
+  linkRow($$: AboutLinkRowParams) {
+    Row() {
+      SymbolGlyph($$.icon)
+        .fontSize(18)
+        .fontColor([$r('sys.color.icon_secondary')])
+        .margin({ right: 12 })
+      Column() {
+        Text($$.title)
+          .fontSize(15)
+          .lineHeight(20)
+          .fontWeight(FontWeight.Regular)
+          .fontColor($r('sys.color.font_primary'))
+        Text($$.subtitle)
+          .fontSize(13)
+          .lineHeight(18)
+          .fontWeight(FontWeight.Regular)
+          .fontColor($$.subtitleEmphasized
+            ? $r('sys.color.font_emphasize')
+            : $r('sys.color.font_secondary'))
+          .margin({ top: 2 })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+      SymbolGlyph($r('sys.symbol.arrow_right_up_and_square'))
+        .fontSize(16)
+        .fontColor([$r('sys.color.icon_tertiary')])
+        .margin({ left: 8 })
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 60 })
+    .padding({ left: 16, right: 16, top: 10, bottom: 10 })
+    .alignItems(VerticalAlign.Center)
+    .stateStyles({
+      normal: {
+        .backgroundColor(Color.Transparent)
+      },
+      pressed: {
+        .backgroundColor($r('sys.color.interactive_pressed'))
+      }
+    })
+    .accessibilityText($$.accessibility)
+    .onClick((): void => this.openExternalLink($$.url))
+    .gesture(
+      LongPressGesture({ repeat: false, duration: 400 })
+        .onAction((): void => {
+          this.lastLongPressEndMs = Date.now();
+          this.copyLinkWithToast($$.url);
+        })
+        .onActionEnd((): void => {
+          this.lastLongPressEndMs = Date.now();
+        })
+    )
+  }
+
+  /** 顶部品牌标头：图标 → 名称 → 定位 → 三枚硬核胶囊（版本 / 零权限 / MIT 开源） */
+  @Builder
+  heroHeader() {
+    Column() {
+      Image($r('app.media.startIcon'))
+        .width(64)
+        .height(64)
+        .borderRadius(14)
+      Text($r('app.string.about_app_name'))
+        .fontSize(24)
+        .lineHeight(30)
+        .fontWeight(FontWeight.Bold)
+        .fontColor($r('sys.color.font_primary'))
+        .margin({ top: 14 })
+      Text($r('app.string.about_app_desc'))
         .fontSize(14)
         .lineHeight(20)
         .fontWeight(FontWeight.Regular)
         .fontColor($r('sys.color.font_secondary'))
-        .width('100%')
+        .textAlign(TextAlign.Center)
         .margin({ top: 4 })
-      if (this.entriesCount !== '') {
-        Text($r('app.string.about_entries_count', this.entriesCount))
-          .fontSize(14)
-          .lineHeight(20)
-          .fontWeight(FontWeight.Regular)
-          .fontColor($r('sys.color.font_secondary'))
-          .width('100%')
-          .margin({ top: 4 })
-      }
-      Text($r('app.string.about_license_full'))
-        .fontSize(12)
-        .lineHeight(18)
-        .fontWeight(FontWeight.Regular)
-        .fontColor($r('sys.color.font_tertiary'))
-        .width('100%')
-        .margin({ top: 12 })
-    }
-    .alignItems(HorizontalAlign.Start)
-    .backgroundColor($r('sys.color.comp_background_list_card'))
-    .borderRadius(16)
-    .padding(16)
-    .width('100%')
-  }
-
-  build() {
-    Scroll() {
-      Column() {
-        Image($r('app.media.startIcon'))
-          .width(64)
-          .height(64)
-          .borderRadius(14)
-        Text($r('app.string.about_app_name'))
-          .fontSize(24)
-          .lineHeight(30)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('sys.color.font_primary'))
-          .margin({ top: 16 })
-        Text($r('app.string.about_app_desc'))
-          .fontSize(14)
-          .lineHeight(20)
-          .fontWeight(FontWeight.Regular)
-          .fontColor($r('sys.color.font_secondary'))
-          .margin({ top: 4 })
-        Column() {
-          this.aboutInfoBlock()
-        }
-        .width('100%')
-        .margin({ top: 24 })
-        Text($r('app.string.about_version', this.versionName))
+      Flex({
+        wrap: FlexWrap.Wrap,
+        justifyContent: FlexAlign.Center,
+        alignItems: ItemAlign.Center,
+        space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) }
+      }) {
+        Text($r('app.string.about_badge_version', this.versionName))
           .fontSize(12)
           .lineHeight(16)
-          .fontWeight(FontWeight.Regular)
-          .fontColor($r('sys.color.font_tertiary'))
-          .margin({ top: 16, bottom: 24 })
-          .onClick((): void => this.onVersionTap())
-        if (BuildProfile.DEBUG && this.devToolsVisible) {
-          this.devToolsBlock()
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('sys.color.font_secondary'))
+          .backgroundColor($r('sys.color.comp_background_secondary'))
+          .constraintSize({ minHeight: 22 })
+          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+          .borderRadius(11)
+        Text($r('app.string.about_badge_zero_perm'))
+          .fontSize(12)
+          .lineHeight(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('sys.color.font_secondary'))
+          .backgroundColor($r('sys.color.comp_background_secondary'))
+          .constraintSize({ minHeight: 22 })
+          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+          .borderRadius(11)
+        Text($r('app.string.about_badge_open_source'))
+          .fontSize(12)
+          .lineHeight(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('sys.color.font_emphasize'))
+          .backgroundColor($r('sys.color.comp_emphasize_secondary'))
+          .constraintSize({ minHeight: 22 })
+          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+          .borderRadius(11)
+      }
+      .width('100%')
+      .margin({ top: 12 })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  /** 卡片 1：关于与开源（开发者 / GitHub 开源仓库 / 版权与可展开 MIT 许可） */
+  @Builder
+  projectCard() {
+    Column() {
+      this.sectionLabel($r('app.string.about_section_project'))
+      Column() {
+        // 行 1：开发者（静态展示行，不加按压态；Flex Wrap 保证 3.2x 大字号下完整落行不拆词）
+        Row() {
+          SymbolGlyph($r('sys.symbol.person'))
+            .fontSize(18)
+            .fontColor([$r('sys.color.icon_secondary')])
+            .margin({ right: 12 })
+          Flex({
+            wrap: FlexWrap.Wrap,
+            justifyContent: FlexAlign.SpaceBetween,
+            alignItems: ItemAlign.Center,
+            space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(2) }
+          }) {
+            Text($r('app.string.about_developer_label'))
+              .fontSize(15)
+              .lineHeight(20)
+              .fontWeight(FontWeight.Regular)
+              .fontColor($r('sys.color.font_primary'))
+            Text($r('app.string.about_developer_name'))
+              .fontSize(15)
+              .lineHeight(20)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('sys.color.font_primary'))
+          }
+          .layoutWeight(1)
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 52 })
+        .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+        .alignItems(VerticalAlign.Center)
+
+        Divider().margin({ left: 46, right: 16 })
+
+        // 行 2：开源仓库（轻点拉起浏览器，长按或无浏览器自动复制链接）
+        this.linkRow({
+          icon: $r('sys.symbol.code'),
+          title: $r('app.string.about_repo_label'),
+          subtitle: $r('app.string.about_repo_display'),
+          subtitleEmphasized: true,
+          url: LEXIO_REPO_URL,
+          accessibility: $r('app.string.a11y_about_open_repo')
+        })
+
+        Divider().margin({ left: 46, right: 16 })
+
+        // 行 3：版权与开源协议（点按展开 / 收起 Lexio MIT 许可全文）
+        Row() {
+          SymbolGlyph($r('sys.symbol.c_circle'))
+            .fontSize(18)
+            .fontColor([$r('sys.color.icon_secondary')])
+            .margin({ right: 12 })
+          Column() {
+            Text($r('app.string.about_app_license_label'))
+              .fontSize(15)
+              .lineHeight(20)
+              .fontWeight(FontWeight.Regular)
+              .fontColor($r('sys.color.font_primary'))
+            Text($r('app.string.about_app_license_summary'))
+              .fontSize(13)
+              .lineHeight(18)
+              .fontWeight(FontWeight.Regular)
+              .fontColor($r('sys.color.font_secondary'))
+              .margin({ top: 2 })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+          SymbolGlyph(this.appLicenseExpanded
+            ? $r('sys.symbol.chevron_up')
+            : $r('sys.symbol.chevron_down'))
+            .fontSize(16)
+            .fontColor([$r('sys.color.icon_tertiary')])
+            .margin({ left: 8 })
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 60 })
+        .padding({ left: 16, right: 16, top: 10, bottom: 10 })
+        .alignItems(VerticalAlign.Center)
+        .stateStyles({
+          normal: {
+            .backgroundColor(Color.Transparent)
+          },
+          pressed: {
+            .backgroundColor($r('sys.color.interactive_pressed'))
+          }
+        })
+        .accessibilityText($r('app.string.a11y_about_app_license'))
+        .onClick((): void => {
+          this.appLicenseExpanded = !this.appLicenseExpanded;
+        })
+
+        if (this.appLicenseExpanded) {
+          Column() {
+            this.licenseExpandedBox($r('app.string.about_app_license_full'))
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16, bottom: 14 })
         }
       }
       .width('100%')
-      .alignItems(HorizontalAlign.Center)
-      .padding({ left: 24, right: 24, top: 32 })
+      .backgroundColor($r('sys.color.comp_background_list_card'))
+      .borderRadius(20)
+      .clip(true)
+    }
+    .width('100%')
+    .margin({ top: 20 })
+  }
+
+  /** 卡片 2：词库数据（ECDICT 上游仓库与词条数 / 可展开 ECDICT MIT 全文） */
+  @Builder
+  dataCard() {
+    Column() {
+      this.sectionLabel($r('app.string.about_section_data'))
+      Column() {
+        // 行 1：ECDICT 上游词库与收录数（轻点打开仓库，长按复制）
+        this.linkRow({
+          icon: $r('sys.symbol.book'),
+          title: $r('app.string.about_dict_name'),
+          subtitle: this.entriesCount !== ''
+            ? $r('app.string.about_dict_repo_with_count', this.entriesCount)
+            : $r('app.string.about_dict_repo_only'),
+          subtitleEmphasized: false,
+          url: ECDICT_REPO_URL,
+          accessibility: $r('app.string.a11y_about_open_ecdict')
+        })
+
+        Divider().margin({ left: 46, right: 16 })
+
+        // 行 2：词库许可（点按展开 / 收起 ECDICT MIT 许可全文）
+        Row() {
+          SymbolGlyph($r('sys.symbol.doc_plaintext'))
+            .fontSize(18)
+            .fontColor([$r('sys.color.icon_secondary')])
+            .margin({ right: 12 })
+          Column() {
+            Text($r('app.string.about_dict_license_label'))
+              .fontSize(15)
+              .lineHeight(20)
+              .fontWeight(FontWeight.Regular)
+              .fontColor($r('sys.color.font_primary'))
+            Text($r('app.string.about_license_line'))
+              .fontSize(13)
+              .lineHeight(18)
+              .fontWeight(FontWeight.Regular)
+              .fontColor($r('sys.color.font_secondary'))
+              .margin({ top: 2 })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+          SymbolGlyph(this.dictLicenseExpanded
+            ? $r('sys.symbol.chevron_up')
+            : $r('sys.symbol.chevron_down'))
+            .fontSize(16)
+            .fontColor([$r('sys.color.icon_tertiary')])
+            .margin({ left: 8 })
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 60 })
+        .padding({ left: 16, right: 16, top: 10, bottom: 10 })
+        .alignItems(VerticalAlign.Center)
+        .stateStyles({
+          normal: {
+            .backgroundColor(Color.Transparent)
+          },
+          pressed: {
+            .backgroundColor($r('sys.color.interactive_pressed'))
+          }
+        })
+        .accessibilityText($r('app.string.a11y_about_dict_license'))
+        .onClick((): void => {
+          this.dictLicenseExpanded = !this.dictLicenseExpanded;
+        })
+
+        if (this.dictLicenseExpanded) {
+          Column() {
+            this.licenseExpandedBox($r('app.string.about_license_full'))
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16, bottom: 14 })
+        }
+      }
+      .width('100%')
+      .backgroundColor($r('sys.color.comp_background_list_card'))
+      .borderRadius(20)
+      .clip(true)
+    }
+    .width('100%')
+    .margin({ top: 18 })
+  }
+
+  build() {
+    Column() {
+      Scroll() {
+        Column() {
+          this.heroHeader()
+          this.projectCard()
+          this.dataCard()
+          // 底部扉页落款：承载版本与版权署名，同时保持 DEBUG 连点 7 次彩蛋（热区 ≥ 48vp）
+          Column() {
+            Text($r('app.string.about_footer_copyright', this.versionName))
+              .fontSize(12)
+              .lineHeight(16)
+              .fontWeight(FontWeight.Regular)
+              .fontColor($r('sys.color.font_tertiary'))
+              .textAlign(TextAlign.Center)
+            Text($r('app.string.about_footer_colophon'))
+              .fontSize(12)
+              .lineHeight(16)
+              .fontWeight(FontWeight.Regular)
+              .fontColor($r('sys.color.font_tertiary'))
+              .textAlign(TextAlign.Center)
+              .margin({ top: 4 })
+          }
+          .width('100%')
+          .constraintSize({ minHeight: 48 })
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center)
+          .padding({ top: 16, bottom: 28 })
+          .onClick((): void => this.onVersionTap())
+          if (BuildProfile.DEBUG && this.devToolsVisible) {
+            this.devToolsBlock()
+          }
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Center)
+        .padding({ left: 20, right: 20, top: 10 })
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
     }
     .width('100%')
     .height('100%')
-    .scrollBar(BarState.Off)
-    .align(Alignment.Top)
+    .padding({ top: 18 })
   }
 }

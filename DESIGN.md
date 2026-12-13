@@ -1,6 +1,6 @@
 # Lexio 视觉设计规范
 
-> v1.6 · 2026-12-13 · 作者：设计负责人（主会话）
+> v1.7 · 2026-12-14 · 作者：设计负责人（主会话）
 >
 > v1.1 变更：首页搜索框改为三态悬浮（hero 黄金位 ↔ docked 顶部悬浮玻璃条，用户 2026-12-05 提出），涉及 §3 / §4.1 / §4.6 / §5.1 / §7 / §8.3 / §9 / §10-11。
 >
@@ -13,6 +13,8 @@
 > v1.5 变更（2026-12-13）：三个列表（首页 / 中文候选页 / 分享 LIST）的底部 32vp 留白从视口 `List.padding` 改为滚动内容末尾的空 `ListItem`——视口 padding 是裁剪，会把可视区裁在屏幕底边上方；列表块体一路铺到屏幕物理底边（见 §5.1 底部留白说明）。
 >
 > v1.6 变更（2026-12-13，用户提出）：**首页 hero 字标成为「关于」入口**——点按字标打开 §5.5 半模态；字标外观不变，热区扩到 ≥ 48vp 并加读屏文案。面板抽成 `view/AboutSheet`，与详情页标题栏 ⓘ 共用，隐藏开发者工具随面板迁入该组件。涉及 §4.1 / §4.6 / §5.1 / §5.2 / §5.5 / §5.6 / §9 / §10。
+>
+> v1.7 变更（2026-12-14，用户提出）：**"关于"半模态改版为「扉页与开源名片」**——加入开发者（Hauryn Lee）、开源仓库地址（`github.com/GowayLee/lexio`，轻点通过系统 `openLink` 拉起浏览器、长按或无浏览器自动复制并弹原生 Toast）、应用 MIT 版权与双份可折叠 MIT 许可全文（Lexio + ECDICT），顶部增加三枚硬核徽章（版本 / 零权限 / MIT 开源），面板升级支持 `[MEDIUM, LARGE]` 两档上拉展开，`Scroll` 上沿避让顶部拖拽条 18vp。涉及 §1 / §2.1 / §2.4 / §5.5 / §9。
 >
 > 本文件是 Lexio **视觉与交互细节的唯一依据**。它与《MVP开发任务手册》配合：手册管"做什么"（功能范围、数据、性能、验收项），本文件管"长什么样、间距多少、用哪个资源名"。
 >
@@ -32,7 +34,7 @@
 - **纸面**：页面底色就是系统纸色，文字按系统四级文字色分层。没有装饰色块、没有插画、没有推荐信息流。释义是主角，其余一切退后。
 - **光**：全 App 唯一的"效果"是鸿蒙沉浸光感材质——首页悬浮搜索玻璃条、详情页标题栏、"关于"半模态。内容滚过玻璃条/标题栏下方时被柔光模糊。模拟器不支持光感时，页面必须依然成立（见 §8.3），不能有任何"没有材质就坏掉"的布局。
 - **形**：圆。胶囊标签、圆形浮动标题栏按钮、20vp 圆角释义卡，全部来自鸿蒙"形"的语言，不自造形状。
-- **色**：品牌色只出现在三处有语义的地方——**可点击的英文释义词、分享页"关闭"按钮、"牛津 3000"标签**。其余全部是黑白灰。深浅色完全交给系统资源色。
+- **色**：品牌色只出现在有明确语义的地方——**可点击的链接/英文释义词（详情页英文词、"关于"页开源仓库地址）、分享页"关闭"按钮、亮点标签（"牛津 3000"、"MIT 开源"）**。其余全部是黑白灰。深浅色完全交给系统资源色。
 
 ---
 
@@ -50,8 +52,8 @@
 | 一级文字 | `sys.color.font_primary` | 词目、释义正文、分组标题、分享页顶栏标题 |
 | 二级文字 | `sys.color.font_secondary` | 音标、一行释义、词性前缀、分区标题、各类提示文案 |
 | 三级文字 | `sys.color.font_tertiary` | 页脚统计、"另有 M 个词未收录"、空态图标、分组小标题 |
-| 品牌强调文字 | `sys.color.font_emphasize` | 可点的英文释义词、分享页"关闭"、"牛津 3000"标签文字 |
-| 品牌浅底 | `sys.color.comp_emphasize_secondary` | 仅"牛津 3000"标签的胶囊底 |
+| 品牌强调文字 | `sys.color.font_emphasize` | 可点的英文释义词、开源仓库地址、分享页"关闭"、"牛津 3000" / "MIT 开源"标签文字 |
+| 品牌浅底 | `sys.color.comp_emphasize_secondary` | "牛津 3000" / "MIT 开源"标签的胶囊底 |
 | 中性浅底 | `sys.color.comp_background_secondary` | 考试标签胶囊底（中考/高考/四级…） |
 | 警示色 | `sys.color.warning` | 仅柯林斯星级（`sys.symbol.star_fill` 的着色） |
 | 三级图标色 | `sys.color.icon_tertiary` | 行尾 `chevron_right`、空态图标 |
@@ -108,6 +110,8 @@ ArkTS 里字号、行高、字重**直接写数值**（如 `.fontSize(18).lineHe
 | 柯林斯星 | `sys.symbol.star_fill` | 14 | `warning` |
 | 未收录 / 分享空结果 | `sys.symbol.exclamationmark_magnifyingglass` | 40 | `icon_tertiary` |
 | 提示条前缀 | `sys.symbol.info_circle` | 16 | `icon_secondary` |
+| "关于"页行图标（开发者 / 开源仓库 / 版权 / 词库 / 许可） | `sys.symbol.person` / `code` / `c_circle` / `book` / `doc_plaintext` | 18 | `icon_secondary` |
+| "关于"页外链与折叠指示 | `sys.symbol.arrow_right_up_and_square` / `chevron_down` / `chevron_up` | 16 | `icon_tertiary` |
 
 > 图标只做线性，`star_fill` 是唯一例外（星级语义需要实心星）。**不要**给图标加圆形底板。
 
@@ -335,17 +339,17 @@ hero 态（空输入未获焦）                 docked 态（有输入 / 获焦
 ### 5.5 "关于"半模态
 
 - **入口（v1.6）**：首页 hero 字标（§4.1，点按）与详情页标题栏 ⓘ（§5.2），两处打开的是同一个组件 `view/AboutSheet`；`bindSheet` 参数由该组件导出的 `aboutSheetOptions` 统一给出，两处不会漂移。
-- `bindSheet`，detent 取中等（`SheetSize.MEDIUM`），`systemMaterial` 样式 `THICK`；不设背景色、不加模糊、不加阴影。
-- 内容（左右内边距 24）：
-  - 上 32 → 应用图标 64×64、圆角 14（用 `startIcon`，见 §6）→ 16 → `Lexio` 24/30 Bold 一级色 → 4 → `轻量中英词典 · 本地离线` 14/20 二级色 → 24
-  - 信息块（底色 `comp_background_list_card`，圆角 16，内边距 16）：
-    - `数据来源` 14/19 Medium 二级色 → 8
-    - `ECDICT（skywind3000/ECDICT）` 16/22 一级色 → 4
-    - `MIT License · Copyright (c) 2025 Linwei` 14/20 二级色 → 4
-    - `收录 N 个英文词条`（N 取 `meta.entries`，千位分隔）14/20 二级色 → 12
-    - 许可全文（MIT 全文，取自 `string.json`）12/18 三级色
-  - 底部：`版本 1.0.0` 12/16 三级色，居中，上 16 下 24。
-- 半模态内容超出时整体可滚动。
+- `bindSheet`，detents 为 `[SheetSize.MEDIUM, SheetSize.LARGE]`（默认开在中等高度，首屏完整呈现标头与第一张卡；上拉可展开到大屏全览），`systemMaterial` 样式 `THICK`；不设背景色、不加模糊、不加阴影。外层 `Column` 顶部留 18vp 避让系统拖拽条，内嵌 `Scroll`（左右内边距 20、顶 10）。
+- 内容（v1.7 扉页与开源名片）：
+  - **顶部标头**：应用图标 64×64、圆角 14（`startIcon`）→ 14 → `Lexio` 24/30 Bold 一级色 → 4 → `轻量中英词典 · 本地离线` 14/20 二级色居中 → 12 → 三枚胶囊徽章（`Flex(Wrap)` 居中，高 22、水平内边距 8、圆角 11、12/16 Medium）：`v<version>` 与 `零权限`（中性浅底 `comp_background_secondary` / `font_secondary`）、`MIT 开源`（品牌浅底 `comp_emphasize_secondary` / `font_emphasize`）。
+  - **卡 1 · `关于与开源`**（小标题 13/18 Medium 三级色；卡片底 `comp_background_list_card`、圆角 20、`clip(true)`；行间 `Divider().margin({ left: 46, right: 16 })`）：
+    - **开发者**（静态行，最小高 52）：`person` 18 + `Flex(Wrap, SpaceBetween)` 排 `开发者` 与 `Hauryn Lee`（常字号两端对齐，3.2× 大字号完整折行不拆词）。
+    - **开源仓库**（可点行，最小高 60，按压态 `interactive_pressed`）：`code` 18 + `开源仓库` / `github.com/GowayLee/lexio`（品牌强调色）+ 行尾 `arrow_right_up_and_square` 16。轻点通过 `UIAbilityContext.openLink(..., { appLinkingOnly: false })` 拉起系统浏览器（零权限）；无浏览器时自动降级复制并弹系统材质 Toast「已复制仓库链接」；长按 400ms 直接复制链接（抬手防串触）。
+    - **版权与开源协议**（可点折叠行，最小高 60）：`c_circle` 18 + `版权与开源协议` / `MIT License · © 2026 Hauryn Lee` + 行尾 `chevron_down` / `chevron_up`。点按展开 / 收起内嵌条款区（底 `comp_background_secondary`、圆角 12、内边距 12、11/17 三级色、支持长按选取复制），展示 Lexio 完整 MIT 许可全文。
+  - **卡 2 · `词库数据`**（上 18，同卡规格）：
+    - **ECDICT**（可点行）：`book` 18 + `ECDICT` / `skywind3000/ECDICT · 收录 N 词条`（N 取 `meta.entries`，千位分隔）+ 行尾 `arrow_right_up_and_square` 16，同样支持轻点外链与长按复制。
+    - **词库许可**（可点折叠行）：`doc_plaintext` 18 + `词库许可` / `MIT License · Copyright (c) 2025 Linwei` + 展开指示，点按展开 / 收起 ECDICT 完整 MIT 全文。
+  - **底部扉页落款**（最小高 48、上下 16/28、居中）：`© 2026 Hauryn Lee · 版本 <version>` + `Crafted for HarmonyOS · 开源 · 离线 · 克制`（12/16 三级色）；整块承载 DEBUG 构建下 800ms 内连点 7 次解锁开发者工具的入口。
 
 ### 5.6 调试页（`DevShareHost`、查询自检页，仅 debug 可达）
 
@@ -414,7 +418,7 @@ hero 态（空输入未获焦）                 docked 态（有输入 / 获焦
 | V10 | 详情 · 超长词目（`pneumonoultramicroscopicsilicovolcanoconiosis`） | 词目缩字 / 换行，不溢出 |
 | V11 | 中文候选页 | 标题栏显示中文词，候选行列表 |
 | V12 | 分享 · LOADING / SINGLE / LIST / DETAIL / EMPTY / UNSUPPORTED | 六态各一张 |
-| V13 | "关于"半模态 | 图标、名称、信息块、许可全文可滚 |
+| V13 | "关于"半模态（v1.7） | 标头与三枚徽章、关于与开源卡（开发者 / 开源仓库 / 可展开 MIT）、词库数据卡（ECDICT 词条数 / 可展开 MIT）、底部落款；`MEDIUM` 首屏与 `LARGE` 全览均无裁切，外链与长按复制正常 |
 | V13b | 首页 · 点字标开"关于"（v1.6） | hero 态与 V01 一致（字标位置、字重不变）；点字标 → V13 同一面板；点蒙层 / 下滑关闭后回到 hero 原样 |
 | V14 | 调试页 | 可用即可 |
 | V15 | 最大系统字号下的 V02 与 V07 | 关键信息不截断 |

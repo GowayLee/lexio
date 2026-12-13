@@ -20,7 +20,7 @@
 - **本地词库**：770,611 条，SQLite 只读打开，首启落盘 48–193 ms，全程离线
 - **零权限零网络**：`module.json5` 无 `requestPermissions`，无任何授权弹窗；`pac.json` 的 dataProcess / specialAPIs 均为空
 - **沉浸光感**：`GRADIENT_BLUR` 渐变雾幕标题栏 + 三态悬浮搜索框（hero 黄金位 ↔ docked 飞行动画）
-- **关于**：首页点按 Lexio 字标（或词条详情页右上角 ⓘ）查看版本、数据来源与开源许可
+- **关于**：首页点按 Lexio 字标（或词条详情页右上角 ⓘ）查看开发者、开源仓库（支持直达浏览器与长按复制）、数据来源与双 MIT 许可
 - **真机性能**（nova 16）：冷启动中位 143 ms、精确查询 p95 ≈ 1 ms、详情数据就绪 p95 37 ms、分享首条结果 104 ms、200 轮进出详情页内存增量 +15.6 MB
 
 ## 运行要求
@@ -73,7 +73,7 @@ lite-dict/
 │   └── compare_dump.py                # 设备端查询结果还原比对
 ├── design/                            # 图标源文件（SVG + build.sh 出全套位图）与 README 截图
 ├── notes/                             # 开发记录：验收证据截图/日志、API 实测、许可存档、离线文档
-├── DESIGN.md                          # 视觉唯一依据（v1.3）
+├── DESIGN.md                          # 视觉唯一依据（v1.7）
 ├── VALIDATION.md                      # 验收记录：需求→证据核对表 / S01–S17 / V01–V15 / 真机章节 / 证据索引
 ├── API_NOTES.md                       # 开发期 API 实测与坑（§10 汇总）
 └── Lexio_MVP开发任务手册.md      # 开发任务手册（MVP 范围唯一依据）
