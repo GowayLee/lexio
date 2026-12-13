@@ -8,6 +8,7 @@
  *   hero  — 空输入未获焦：搜索框悬在页面 61.8% 屏高（黄金比例），上方 Lexio 字标；
  *   docked— 获焦或有输入：搜索框飞到状态栏下（curves.springMotion 位移动画），悬浮在原生渐变
  *           模糊幕上；清空输入且失焦（点输入框外收起键盘）时回 hero 位。
+ * 字标同时是"关于"半模态的入口（hero 态点按打开，外观不变；面板 view/AboutSheet 与详情页标题栏 ⓘ 共用）。
  * docked = searchFocused || 输入非空（@Computed 派生）。标题栏背景显式透明（API 26 起可配），
  * 只留纯模糊、无底色无分割线；hero 态顶端无内容，模糊不可见，等同于隐藏。
  * 键盘避让显式 RESIZE（默认 OFFSET 会把页面上移、与飞顶动画叠加抖动），页面顶部恒定不动。
@@ -29,6 +30,7 @@
  * （经 AppStorage 键 debug.homeInput 传入，预填并直接搜索，不抢焦点）、--ps detailWord <word>
  * （冷启动后直接压栈详情页）、--ps colorMode dark|light、--ps autoDetail <n>（词库就绪后自动循环
  * n 次进详情页，S16 稳定性 + detail_ready_ms 分布）、--ps autoType 1（模拟逐字输入打 home_render_ms）。
+ * --ps openAbout 1（冷启动直接展开"关于"半模态；与 --ps detailWord 同给时让给压栈的详情页）。
  */
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -46,8 +48,10 @@ import { normalizeInput } from '../text/DictText';
 import { fallbackGloss, squashSpaces } from '../text/DictParse';
 import { logInfo, logError } from '../common/Logger';
 import { GlossTermRow, SuggestionRow } from '../view/SuggestionRow';
+import { AboutSheet, aboutSheetOptions } from '../view/AboutSheet';
 import { GlossWords } from './GlossWords';
 import { WordDetail } from './WordDetail';
+import BuildProfile from 'BuildProfile';
 
 /** 输入防抖（手册 §7.3：60ms） */
 const SEARCH_DEBOUNCE_MS = 60;
@@ -189,6 +193,8 @@ struct Index {
   @Local result: HomeResult | null = null;
   /** 待进入中文候选页的中文词（navDestination builder 读取） */
   @Local glossTerm: string = '';
+  /** "关于"半模态可见性（入口：hero 字标；内容见 view/AboutSheet） */
+  @Local aboutVisible: boolean = false;
   /** 词库未就绪时暂存的待搜词（READY 后执行） */
   private pendingSearch: string = '';
   /** 调试：--ps detailWord 暂存的待打开词（首页挂载后压栈详情页） */
@@ -236,6 +242,13 @@ struct Index {
     if (detailWord !== '') {
       AppStorage.setOrCreate<string>('debug.detailWord', '');
       this.pendingDetailWord = detailWord;
+    }
+    // 调试预填：--ps openAbout 1 冷启动直接展开"关于"半模态（验收/截图用，读后清空）。
+    // 与 --ps detailWord 同给时不在首页消费，留给压栈的详情页（保持"详情页直开关于"的原口径）
+    if (BuildProfile.DEBUG && AppStorage.get<string>('debug.openAbout') === '1'
+      && this.pendingDetailWord === '') {
+      AppStorage.setOrCreate<string>('debug.openAbout', '');
+      this.aboutVisible = true;
     }
     // 调试预填：--ps autoDetail n / --ps autoType 1（autoDetail 键不清——WordDetail 计数器要靠它判断开关）
     const autoDetailN = AppStorage.get<number>('debug.autoDetail') ?? 0;
@@ -606,18 +619,42 @@ struct Index {
     .animation({ curve: curves.springMotion() })
   }
 
-  /** hero 态品牌字标：搜索框上方 24；获焦/输入（docked）时整个分支移除，挂透明度转场淡出 */
+  /** hero 态品牌字标：搜索框上方 24；获焦/输入（docked）时整个分支移除，挂透明度转场淡出。
+   *  字标同时是"关于"半模态的入口（DESIGN §4.1 v1.6）：透明 Button 包字标，外观与纯文字一致；
+   *  热区 = 字标 + 左右 16 / 上下 9（总高 48，§8.2），按压态走系统 Button 默认反馈，
+   *  读屏文案「关于 Lexio」。外层 Row 全宽、只负责水平居中且自身不可点——点到字标两侧的空白
+   *  仍穿到内容层的失焦逻辑。位置：行高 30 + 上内边距 9 → 顶 y = heroY - 63，字面仍在搜索框上 24。 */
   @Builder
   brandHeroBuilder() {
-    Text($r('app.string.app_name'))
-      .fontSize(24)
-      .lineHeight(30)
-      .fontWeight(FontWeight.Bold)
-      .fontColor($r('sys.color.font_primary'))
-      .width('100%')
-      .textAlign(TextAlign.Center)
-      .position({ y: this.heroY - 54 })
-      .transition(TransitionEffect.OPACITY.animation({ curve: curves.springMotion() }))
+    Row() {
+      Button() {
+        Text($r('app.string.app_name'))
+          .fontSize(24)
+          .lineHeight(30)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('sys.color.font_primary'))
+      }
+      .type(ButtonType.Normal)
+      .backgroundColor(Color.Transparent)
+      .borderRadius(0)
+      .padding({ left: 16, right: 16, top: 9, bottom: 9 })
+      .constraintSize({ minHeight: 48 })
+      .accessibilityText($r('app.string.a11y_home_about'))
+      .onClick((): void => {
+        logInfo('home_about_open');
+        this.aboutVisible = true;
+      })
+    }
+    .width('100%')
+    .justifyContent(FlexAlign.Center)
+    .position({ y: this.heroY - 63 })
+    .transition(TransitionEffect.OPACITY.animation({ curve: curves.springMotion() }))
+  }
+
+  /** "关于"半模态内容：与详情页标题栏 ⓘ 共用 view/AboutSheet（DESIGN §5.5），参数见 aboutSheetOptions */
+  @Builder
+  aboutBuilder() {
+    AboutSheet()
   }
 
   /** navDestination builder：注册中文候选页（@Local glossTerm）与词条详情页（第二参数=路由参数，词目字符串） */
@@ -856,6 +893,11 @@ struct Index {
     .height(this.pageH)
     .alignContent(Alignment.Top)
     .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
+    // "关于"半模态（入口：hero 字标）：挂在页面根 Stack 上，参数与详情页同一份
+    .bindSheet(this.aboutVisible!!, this.aboutBuilder(),
+      aboutSheetOptions((): void => {
+        this.aboutVisible = false;
+      }))
   }
 
   /** 结果列表：全屏滚动，首行上沿正好贴住雾幕下沿（羽化带外沿），块体一路铺到屏幕底边；

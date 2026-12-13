@@ -156,12 +156,12 @@ export default class EntryAbility extends UIAbility {
         AppStorage.setOrCreate<string>(KEY_AUTO_TYPE, '1');
         hilog.info(DOMAIN, TAG, '%{public}s', 'autoType=1');
       }
-      // openAbout：详情页冷启动后直接展开"关于"半模态（验收/截图用，配合版本号连点开开发者工具）
+      // openAbout：冷启动后直接展开"关于"半模态（首页；带 detailWord 时为压栈的详情页。验收/截图用）
       if (want.parameters['openAbout'] === '1') {
         AppStorage.setOrCreate<string>(KEY_OPEN_ABOUT, '1');
         hilog.info(DOMAIN, TAG, '%{public}s', 'openAbout=1');
       }
-      // devTools：详情页"关于"里直接展开开发者工具面板（绕过版本号连点，自动化验收用）
+      // devTools："关于"里直接展开开发者工具面板（绕过版本号连点，自动化验收用；需配合 openAbout）
       if (want.parameters['devTools'] === '1') {
         AppStorage.setOrCreate<string>(KEY_DEV_TOOLS, '1');
         hilog.info(DOMAIN, TAG, '%{public}s', 'devTools=1');

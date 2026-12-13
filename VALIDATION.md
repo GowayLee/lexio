@@ -31,7 +31,7 @@
 | F5 | 分享详情页（单词 / 短语 / 句子 / 段落） | `shareability/*`、`pages/ShareLookup.ets`、`DictRepository.resolveText` | 探针：A3 十一项事实（本文 A3 节）；解析规则：设备比对 r–series 68 条全一致；正式页：`V12-*` 十二张 + `E-分享真实-*` 十张、`E-分享页实测记录.txt` | ✅ 模拟器（正式页六态 + ERROR 态、预览模式、真实链路 S09–S12；主控看图 + 独立复测；见"阶段 E"） |
 | F6 | 本地词库（770,611 条，随包预置 SQLite，只读打开） | `tools/build_db.py`、`dist/ecdict.db`、`rawfile/ecdict.db`、`store/DictDb.ets` | `tools/README.md` 第四节；黄金集 109 条断言；`A1-主控独立复测.txt`（设备端 sha256 == 正式库 `b53e0c39…cf90`，只读打开，写入报 801） | ✅ 已验收 |
 | F7 | 沉浸光感（首页 / 详情页标题栏、关于半模态、系统弹层材质） | `HdsNavigation` / `HdsNavDestination` 的 `systemMaterialEffect`；`bindSheet.systemMaterial` | 三个材质查询值（`A2-材质查询值.txt`：level=2 / immersive=false / types=[101]）；上滑滚动态实测（首页与详情页同机制：磨砂层 + 1 px 分割线）；S13（真机） | 🔄 首页 / 详情页标题栏与关于半模态的材质均已接，模拟器结构通过（无光感，只见降级表现）；真机材质视觉 ⏸（nova 16 未连接） |
-| F8 | 关于与数据来源（版本、ECDICT 署名、MIT 全文） | `pages/WordDetail.ets` 内 `bindSheet`；`string.json` | V13 截图（主控修正 MIT 全文断行后重拍）、`D2-主控-release-关于面板-浅.png` | ✅ 模拟器（debug 与 release 包各验一次）；真机 ⏸ |
+| F8 | 关于与数据来源（版本、ECDICT 署名、MIT 全文） | `view/AboutSheet`（v1.6 抽出；入口：首页 hero 字标点按 + 详情页标题栏 ⓘ，两页各自 `bindSheet`）；`string.json` | V13 截图（主控修正 MIT 全文断行后重拍）、`D2-主控-release-关于面板-浅.png`；v1.6 首页入口 `V13b-*.jpeg` 6 张 | ✅ 模拟器（debug 与 release 包各验一次；v1.6 首页字标入口另验，见"主页字标"关于"入口"节）；真机 ⏸ |
 | F9 | 调试工具（仅 debug） | `pages/DevQueryCheck.ets`、`pages/DevShareHost.ets`、`pages/DevRepoCheck.ets` | `A1-*`、`A3-*`、`C-*` 证据均由这些页面产出；`--ps debugPage query\|share\|repo\|card` 直达 | ✅ 已验收（`DevCardCompare` 释义卡对比页已用于 A2 裁决；后续新增的调试入口随阶段补） |
 
 ### S · 手册 §12 验收矩阵（逐项结果见下文同名章节）
@@ -65,6 +65,7 @@
 | V11 | 中文候选页 | ✅ 模拟器（重拍图主控已审，浅 / 深）；**v1.3 真机复核 ✅（`v13-中文候选页浅色.jpeg`）** |
 | V12 | 分享六态 | ✅ 模拟器（浅 / 深 12 张，主控逐张看图；`dumpLayout` 数值经主控在预览页独立复测——UIExtension 嵌入页抓不到节点，见偏离 19） |
 | V13 | "关于"半模态 | ✅ 模拟器（主控修正 MIT 全文断行后重拍，浅 / 深；release 包入口另验） |
+| V13b | 首页 · 点字标开"关于"（v1.6） | ✅ 模拟器（浅 / 深；字标位置与 v1.1 基线逐像素一致，见"主页字标"关于"入口"节） |
 | V14 | 调试页 | ✅ 模拟器（四个调试页 + 两个破坏性操作确认框截图 `F-V14-*.png`，主控已看图） |
 | V15 | 最大系统字号下的 V02 与 V07 | ✅ 模拟器（`--ps fontScale max`=3.2，首页 / 详情页两张 `F-V15-*.png`，主控已看图） |
 
@@ -450,6 +451,26 @@
 - 首页联想列表 `dumpLayout` List bounds = `[0,129][1152,2520]`，底边 = 当前显示模式物理底边（2520）；深色截图 `v15-真机首页he列表铺底-深.jpeg`（末行 heat 完整贴底，指示条悬浮其上）、浅色 `v15-真机首页he列表铺底-浅.jpeg`（末行 heavy 贴底）、详情页深色回归 `v15-真机详情head深色回归.jpeg`；原生渐变雾幕在真机正常（列表首行穿入雾幕被模糊，截图可见）；
 - **环境注意两点**：① 设备已 OTA 到 7.0.0.130（12-05 验收时 7.0.0.111），且当前帧缓冲为 **1152×2520**（原生 1280×2800 的 90%，智能分辨率档）——后续真机像素级测量以此口径为准；② .130 上自动化**无法唤醒/解锁屏幕**（`aa start` 报 10106102 "screen is locked…cannot be unlocked automatically"，`power-shell wakeup` / 电源键 / 轻点注入均无效或仅部分生效），装机测试前需人工点亮解锁一次（轻点屏幕可唤醒）。
 
+## 主页字标"关于"入口 + 关于面板抽出共用（2026-12-13 v1.6）— 模拟器验证通过（真机待复验）
+
+**用户需求**："在 Lexio 的主页 logo 上加一个功能，点击 logo 可以展示 App 的基本信息。"核对现状：关于半模态此前只有详情页标题栏 ⓘ 一个入口（F8 / V13），首页没有任何入口——缺的是入口，不是页面。
+
+**实现**：
+- 关于面板内容（图标 / 名称 / 定位 / 数据来源 / 协议 / 词条数 / 版本号）连同隐藏开发者工具（版本号连点 7 次）从 `WordDetail` 抽成 `view/AboutSheet`，`bindSheet` 参数由 `aboutSheetOptions` 统一导出；首页 hero 字标与详情页 ⓘ 共用同一组件。`WordDetail` 由 684 行减到 354 行。
+- hero 字标外观不变：透明 `Button(ButtonType.Normal)` 包字标（系统默认按压反馈，不做缩放），热区 = 字标 + 左右 16 / 上下 9（总高 48vp，DESIGN §8.2），`accessibilityText` = `关于 Lexio`；外层 Row 全宽只做居中、自身不可点。
+- 调试参数：`--ps openAbout 1` 首页也消费（与 `--ps detailWord` 同给时让给详情页，原口径不变）；`--ps devTools 1` 改由 `AboutSheet` 消费。
+- 自测入口跳转由已废弃的全局 `router.pushUrl` 改为 `this.getUIContext().getRouter().pushUrl`，编译告警 `'pushUrl' has been deprecated` 随之消失。
+
+**验证（Phone_700 模拟器，1320×2232 px，3 px/vp；uninstall + install 干净装机）**：
+- **字标位置零偏移**：`dumpLayout` 字标 Text bounds `[569,1157][751,1247]`（= 旧写法的 (744×0.618−20−54)×3 = 1157.4 px）；与 v1.1 改版后基线 `U1-首页hero黄金位-浅.jpeg` 逐像素比对，字标暗像素外接框均为 `(575,1174)–(747,1228)`。（留档 `V01-浅.png` 是 v1.1 之前的老布局，不能作本项基线。）
+- **热区与边界**：透明 Button bounds `[521,1130][799,1274]` = 278×144 px（≈ 93×48 vp）。`uitest click` 实测：字标中心 (660,1202)、左右内边距 (540 / 780,1202) 均打开（日志 `home_about_open`）；同一行远端空白 (100,1202) 不打开；点蒙层 (660,400) 关闭；关闭后整幅截图与初始逐像素一致（PNG 对照，差异外接框 None）。证据 `V13b-首页hero-浅.jpeg` / `-深.jpeg`。
+- **面板**：`V13b-关于面板-浅.jpeg` / `-深.jpeg`，内容同 V13（`收录 770,611 个英文词条` 已填入）。
+- **回归**：`--ps openAbout 1` 首页直开；`--ps detailWord run --ps openAbout 1` 仍由详情页直开；详情页 ⓘ 打开同一面板（`V13b-详情页关于入口回归-浅.jpeg`）；版本号连点 7 次展开开发者工具面板（`V13b-开发者工具面板-关于内-浅.jpeg`）；点「分享自测」进入分享宿主页；`--ps openAbout 1 --ps devTools 1` 面板直出——均通过。
+- **与旧包对照**（`git archive HEAD` 导出改动前代码在 `/tmp` 单独构建装机，不动工作区）：从自测页返回后"关于"半模态被收起是**原有行为**（旧包同样 `数据来源` 节点消失；页面跳转时系统收起半模态，见 API_NOTES §10.10）；重开面板后开发者工具仍为展开态——旧包如此，新包把展开标志放模块级 `devToolsExpanded`，行为对等。
+- `hvigorw` 0 error。
+
+**未验**：真机 nova 16 未连接，按压反馈观感与点按手感待下次装机复验；读屏对「关于 Lexio」的播报 ⏸（模拟器无读屏，`dumpLayout` 不导出 `accessibilityText`，见偏离 21）。
+
 ## 阶段 F · 性能与整体验收 — 模拟器验收完成（S16 内存一项未达标，已记录方案）
 
 子智能体 T6 交付（2026-12-05 09:40）：`entryability/EntryAbility.ets` 新增 `--ps fontScale max|<n>` / `autoDetail <n>` / `autoType 1`；`text/DictParse.ets` 新增 `squashSpaces`（显示层压连续空白，查询输出零改动）；`Index.ets` / `ShareLookup.ets` / `WordEntryView.ets` 渲染处接入；`DevQueryCheck.ets` 破坏按钮加确认框、`DevRepoCheck.ets` 新增 debug-only「清除词库落盘数据」按钮（同款确认框）；`WordDetail.ets` 加 autoDetail 就绪计数。黄金集 19/19 回归 PASS。构建 0 error、`codelinter` 0 缺陷。
@@ -513,6 +534,7 @@
 - V01–V06 首页六态、V11 中文候选页 — ✅ 模拟器：`V01`–`V06`、`V11` 浅 / 深各一张（标题栏定稿后重拍），主控逐张看图。
 - V07–V10 词条详情页（paradigm / run / ran 回退 / 超长词目）— ✅ 模拟器：浅 / 深各一张，主控逐张看图 + `dumpLayout` 数值核对。
 - V13 关于半模态 — ✅ 模拟器：主控修正后重拍。
+- V13b 首页点字标开"关于"（v1.6）— ✅ 模拟器：浅 / 深 hero 与面板、详情页 ⓘ 回归、开发者工具面板，共 6 张 `V13b-*.jpeg`。
 - V12 分享六态 — ✅ 模拟器（阶段 E，浅 / 深 12 张）。
 - V14 调试页、V15 最大字号 — ✅ 模拟器（阶段 F，`F-V14-*.png` / `F-V15-*.png`）。
 

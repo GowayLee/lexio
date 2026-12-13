@@ -340,3 +340,10 @@ export default class DictShareExt extends ShareExtensionAbility {
 | 真机无锁屏密码时，`uinput -T` 上滑（y 2400→800）可直接进桌面，自动化无需人工解锁 | 主控实测 |
 | **@Builder 按值传参（string 与对象同罪）是快照引用，状态换新值/新对象不刷新 builder 内 UI**：`notFoundState(text)` 的提示停在旧词、`enItems(this.result)` 的列表停在第一次搜索结果（对照实验：清空后逐键 d→dk→dkk，列表只显示 d 的结果，日志 query= 全对）；`null → 对象` 会重建节点，掩盖"对象 → 对象不刷新"。修法：无参 builder 直接读 `this.result`（闭包内 narrowing 失效需 `this.result!`）；ForEach 键加 idx 防同键行复用不更新 | `v14-真键*.jpeg`、VALIDATION v1.4 |
 | **真机 IME 是组合输入，`Search.value` 绑 onChange 回写状态会打断组合**：单向绑定吞后续 onChange；`!!` 双向绑定最严重——逐键只进首字符（打 "word" 只剩 "w"）。**`uitest inputText` 注入绕过 IME 组合，测不出此坑**，必须真机真键验证。终版：value 只挂 `boxText`（仅程序化填词写），打字只走 onChange | `v14-拼音组合上屏中文搜索.jpeg`、VALIDATION v1.4 |
+
+### 10.10 关于半模态抽出 + 首页字标入口（v1.6，2026-12-13，模拟器实测）
+
+- **`bindSheet` 半模态在 router 页面跳转时会被系统收起**：从半模态内的入口 `pushUrl` 进新页再返回，原页面上的半模态已关闭、`onDisappear` 已触发（改动前后两包对照实测一致，非本次引入）。半模态里的状态要跨"关闭 / 重开"保留，不能只放内容组件的 `@Local`——内容随半模态关闭而销毁重建；Lexio 的做法是模块级变量 `devToolsExpanded` 作 `@Local` 初值并在切换时回写（仅 DEBUG 路径）。
+- **`bindSheet` 参数可抽成导出函数给多个入口共用**：返回类型直接写 ArkUI 全局声明的 `SheetOptions`（无需 import），`systemMaterial` 等对象在函数内构造即可；内容换成 `@ComponentV2` 后宿主页照旧用 `@Local` + `!!` 双向绑定管可见性（写法见 `view/AboutSheet.ets` 头注释）。
+- **文字标签扩大热区**：透明 `Button(ButtonType.Normal)`（`backgroundColor` 透明、`borderRadius(0)`、`padding` 撑到 48vp 高）包住 `Text`，外包全宽 `Row` + `justifyContent(FlexAlign.Center)` 居中、外层不可点——字标两侧空白不触发（`uitest click` 实测），字面位置与原 `Text.position({ y })` 写法逐像素一致（上内边距的 9 从 y 里扣回：行高 30 + 上 9 → y = heroY − 63）。
+- **`dumpLayout` 只导出屏幕内节点**：半模态内容滚出可视区的部分（底部的版本号、追加其后的面板）不出现在布局树里，自动化要先 `uiInput swipe` 滚到目标再取坐标；连点类操作用单条设备端 shell 循环（`for i in 1 … 7; do uitest uiInput click x y; done`）保证间隔小于判定窗口。

@@ -141,6 +141,10 @@
       "value": "查询 %s"
     },
     {
+      "name": "a11y_home_about",
+      "value": "关于 Lexio"
+    },
+    {
       "name": "about_app_name",
       "value": "Lexio"
     },

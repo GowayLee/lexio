@@ -10,60 +10,33 @@
  * （手册 §10.2 名 detail_ready_ms；计时口径=aboutToAppear 起，到数据写入状态变量后再等一个 tick，
  * 含首帧渲染）。词库未就绪时订阅 DictDb：准备中显示准备中块、失败显示文案 + 重试（样式复用首页）。
  *
- * 标题栏右侧：ⓘ（info_circle）直达"关于与数据来源"半模态；debug 构建另有 HDS 自动生成的"更多"溢出菜单
- * （分享自测 / 查询自检 / 查询层自检 / 卡片对比，router 直达）。
- * HDS 约束（主控 release 包实测）：菜单项没有图标就不画；只有 1 项时也不生成溢出"更多"图标——
- * 所以「关于」必须带图标直接显示，maxCount 保持 1（maxCount 0 会让整个菜单消失）。
- * "关于"半模态：bindSheet detents [MEDIUM] + systemMaterial THICK（不设背景色 / 不加模糊 / 不加阴影）。
+ * 标题栏右侧：ⓘ（info_circle）直达"关于与数据来源"半模态——内容是 view/AboutSheet，与首页 hero 字标
+ * 共用同一组件（2026-12-13 抽出；隐藏开发者工具随面板住在该组件里，版本号连点 7 次，仅 DEBUG）。
+* HDS 约束（主控 release 包实测）：菜单项没有图标就不画；只有 1 项时也不生成溢出"更多"图标——
+* 所以「关于」必须带图标直接显示，maxCount 保持 1（maxCount 0 会让整个菜单消失）。
+ * "关于"半模态：bindSheet 参数见 AboutSheet.aboutSheetOptions（detents [MEDIUM] + systemMaterial THICK）。
  *
  * 未收录态：hero 照常显示被点的词，其下 16 显示居左的 未收录「xxx」（DESIGN §4.6）。
  * 点英文释义里的词：detail_word_click 日志 + 压栈新详情；栈深达 32 改 replace（不让栈爆掉）。
  *
  * 调试入口：--ps detailWord <word>（Index 冷启动后压栈详情页）、--ps compact 1（compact 渲染正文）。
  */
-import { common, bundleManager } from '@kit.AbilityKit';
+import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { display, router, uiMaterial } from '@kit.ArkUI';
-import { displaySync } from '@kit.ArkGraphics2D';
 import {
   BlurStrategy, HdsNavDestination, HdsNavDestinationTitleMode,
   HdsNavigationBadgeIconOptions, HdsNavigationMenuContentOptions, ScrollEffectType
 } from '@kit.UIDesignKit';
 import { DictDb } from '../store/DictDb';
 import { DictRepository } from '../store/DictRepository';
-import { DictDbState, EntryView, LookupResult, MetaRow } from '../model/DictTypes';
+import { DictDbState, EntryView, LookupResult } from '../model/DictTypes';
 import { logInfo, logError } from '../common/Logger';
 import { WordEntryView } from '../view/WordEntryView';
+import { AboutSheet, aboutSheetOptions } from '../view/AboutSheet';
 import BuildProfile from 'BuildProfile';
 
 /** 英文释义点词压栈的最大深度：达到后改 replace（任务书 §8） */
 const MAX_STACK_DEPTH = 32;
-
-/** 千位分隔：770611 → 770,611（DESIGN §2.5） */
-function groupThousands(n: number): string {
-  const s = Math.round(n).toString();
-  let out = '';
-  for (let i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 === 0) {
-      out += ',';
-    }
-    out += s[i];
-  }
-  return out;
-}
-
-/** meta.entries 的值 → 千位分隔字符串；取不到返回空串 */
-function entriesCountText(rows: MetaRow[]): string {
-  const row = rows.find((r: MetaRow): boolean => r.key === 'entries');
-  if (row === undefined) {
-    return '';
-  }
-  const n = parseInt(row.value, 10);
-  if (isNaN(n)) {
-    return '';
-  }
-  return groupThousands(n);
-}
 
 /** 空态 / 提示文案的上边距（与首页一致，DESIGN §4.6） */
 const HINT_TOP_MARGIN = 64;
@@ -88,30 +61,10 @@ export struct WordDetail {
   @Local dbState: DictDbState = DictDb.getInstance().getState();
   /** compact 渲染（--ps compact 1，给分享页提前验证 compact 数值） */
   @Local compact: boolean = false;
-  /** "关于"半模态可见性 */
+  /** "关于"半模态可见性（内容见 view/AboutSheet，与首页 hero 字标共用） */
   @Local aboutVisible: boolean = false;
-  /** 应用版本名（取不到退回 1.0.0） */
-  @Local versionName: string = '1.0.0';
-  /** meta.entries 千位分隔文本；空串表示还没取到 */
-  @Local entriesCount: string = '';
-  /** 开发者工具面板是否展开（仅 DEBUG：关于页版本号连点 7 次） */
-  @Local devToolsVisible: boolean = false;
-  /** 当前屏幕刷新率（Hz；0 = 未取到） */
-  @Local screenRefreshRate: number = 0;
-  /** 120Hz 请求测试是否进行中 */
-  @Local fpsProbeRunning: boolean = false;
-  /** 120Hz 请求测试已触发的帧数 */
-  @Local fpsProbeFrames: number = 0;
-  /** 帧率探针的轻量绘制驱动（0/1 交替，保证每帧有真实绘制请求） */
-  @Local fpsProbeTick: number = 0;
   /** detail_ready_ms 计时起点（aboutToAppear 进入时刻） */
   private startMs: number = 0;
-  /** 版本号连点计数 / 上次点击时刻（间隔超过 800ms 重置） */
-  private devTapCount: number = 0;
-  private devTapLastMs: number = 0;
-  /** 帧率探针 DisplaySync 实例与 10s 自动停止定时器 */
-  private fpsSync: displaySync.DisplaySync | undefined = undefined;
-  private fpsProbeTimer: number = -1;
   /** 正文滚动 scroller（bindToScrollable 联动标题栏） */
   private scroller: Scroller = new Scroller();
   private dbListener?: (state: DictDbState) => void;
@@ -127,26 +80,17 @@ export struct WordDetail {
       AppStorage.setOrCreate<string>('debug.openAbout', '');
       this.aboutVisible = true;
     }
-    // 调试参数：--ps devTools 1 直接展开"关于"里的开发者工具面板（绕过版本号连点，自动化验收用）
-    if (BuildProfile.DEBUG && AppStorage.get<string>('debug.devTools') === '1') {
-      AppStorage.setOrCreate<string>('debug.devTools', '');
-      this.devToolsVisible = true;
-      this.loadScreenRefreshRate();
-      logInfo('dev_tools_open via_param');
-    }
-    this.loadVersion();
+    // --ps devTools 1（展开"关于"里的开发者工具面板）由 AboutSheet 自己消费
     const db = DictDb.getInstance();
     this.dbListener = (state: DictDbState) => {
       this.dbState = state;
       if (state === DictDbState.READY) {
-        this.entriesCount = entriesCountText(db.metaRows);
         this.load();
       }
     };
     db.subscribe(this.dbListener);
     this.dbState = db.getState();
     if (db.getState() === DictDbState.READY) {
-      this.entriesCount = entriesCountText(db.metaRows);
       this.load();
     } else {
       // 正常从首页进入时词库已就绪；兜底触发一次准备
@@ -162,8 +106,6 @@ export struct WordDetail {
       DictDb.getInstance().unsubscribe(this.dbListener);
       this.dbListener = undefined;
     }
-    // 页面销毁时停掉开发者工具里可能还在跑的帧率探针
-    this.stopFpsProbe();
   }
 
   /** lookup → toEntryView；数据写入状态变量后再等一个 tick 打 detail_ready_ms（含首帧渲染） */
@@ -188,22 +130,6 @@ export struct WordDetail {
     }).catch((err: BusinessError) => {
       logError(`detail_lookup_failed word=${w} code=${err.code} message=${err.message}`);
     });
-  }
-
-  /** 版本名：bundleManager 异步取 versionName，取不到保持 1.0.0 */
-  private loadVersion(): void {
-    try {
-      bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT)
-        .then((info: bundleManager.BundleInfo) => {
-          if (info.versionName !== undefined && info.versionName !== '') {
-            this.versionName = info.versionName;
-          }
-        }).catch(() => {
-          // 保持默认 1.0.0
-        });
-    } catch (e) {
-      // 保持默认 1.0.0
-    }
   }
 
   /** 英文释义点词：压栈新详情；栈深达上限改 replace（连续点词不让栈爆掉） */
@@ -250,265 +176,12 @@ export struct WordDetail {
     return menu;
   }
 
-  // ===== 隐藏开发者工具（仅 DEBUG：关于页版本号连点 7 次）=====
+  // ===== "关于"半模态 =====
 
-  /** 版本号连点：800ms 内连续 7 次展开/收起开发者工具；release 构建直接忽略 */
-  private onVersionTap(): void {
-    if (!BuildProfile.DEBUG) {
-      return;
-    }
-    const now = Date.now();
-    if (now - this.devTapLastMs > 800) {
-      this.devTapCount = 0;
-    }
-    this.devTapLastMs = now;
-    this.devTapCount++;
-    logInfo(`dev_tools_tap count=${this.devTapCount}`);
-    if (this.devTapCount >= 7) {
-      this.devTapCount = 0;
-      this.devToolsVisible = !this.devToolsVisible;
-      if (this.devToolsVisible) {
-        this.loadScreenRefreshRate();
-        logInfo('dev_tools_open');
-      }
-    }
-  }
-
-  /** 读当前屏幕刷新率（Hz）；失败保持 0 */
-  private loadScreenRefreshRate(): void {
-    try {
-      this.screenRefreshRate = display.getDefaultDisplaySync().refreshRate;
-    } catch (err) {
-      this.screenRefreshRate = 0;
-      logError(`dev_refresh_rate_failed ${JSON.stringify(err)}`);
-    }
-  }
-
-  /** 以 120Hz 期望帧率起一个 10 秒 DisplaySync 探针：用于实测系统是否采纳应用的 120Hz 请求 */
-  private startFpsProbe(): void {
-    if (this.fpsSync !== undefined) {
-      return;
-    }
-    try {
-      const sync = displaySync.create();
-      sync.setExpectedFrameRateRange({ expected: 120, min: 0, max: 120 });
-      sync.on('frame', (info: displaySync.IntervalInfo) => {
-        this.fpsProbeFrames++;
-        this.fpsProbeTick = this.fpsProbeTick === 0 ? 1 : 0;
-      });
-      sync.start();
-      this.fpsSync = sync;
-      this.fpsProbeRunning = true;
-      this.fpsProbeFrames = 0;
-      this.fpsProbeTimer = setTimeout(() => this.stopFpsProbe(), 10000);
-      logInfo(`fps_probe_start expected=120 max=120 tick=${this.fpsProbeTick}`);
-    } catch (err) {
-      logError(`fps_probe_start_failed ${JSON.stringify(err)}`);
-    }
-  }
-
-  private stopFpsProbe(): void {
-    const wasRunning = this.fpsSync !== undefined || this.fpsProbeRunning;
-    if (this.fpsProbeTimer >= 0) {
-      clearTimeout(this.fpsProbeTimer);
-      this.fpsProbeTimer = -1;
-    }
-    if (this.fpsSync !== undefined) {
-      this.fpsSync.stop();
-      this.fpsSync = undefined;
-    }
-    this.fpsProbeRunning = false;
-    if (wasRunning) {
-      logInfo(`fps_probe_stop frames=${this.fpsProbeFrames}`);
-    }
-  }
-
-  /** 开发者工具里的 4 个自测页入口（原详情页溢出菜单，现收进隐藏面板） */
-  @Builder
-  devEntryRow(label: Resource, url: string) {
-    Row() {
-      Text(label)
-        .fontSize(15)
-        .fontWeight(FontWeight.Regular)
-        .fontColor($r('sys.color.font_primary'))
-        .layoutWeight(1)
-      Text('›')
-        .fontSize(18)
-        .fontColor($r('sys.color.font_tertiary'))
-    }
-    .width('100%')
-    .height(44)
-    .padding({ left: 12, right: 12 })
-    .borderRadius(10)
-    .backgroundColor($r('sys.color.comp_background_list_card'))
-    .margin({ bottom: 8 })
-    .onClick((): void => {
-      router.pushUrl({ url: url });
-    })
-  }
-
-  @Builder
-  devToolsBlock() {
-    Column() {
-      Text($r('app.string.dev_tools_title'))
-        .fontSize(14)
-        .lineHeight(19)
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('sys.color.font_secondary'))
-        .width('100%')
-        .margin({ bottom: 8 })
-      Text($r('app.string.dev_tools_note'))
-        .fontSize(11)
-        .lineHeight(16)
-        .fontColor($r('sys.color.font_tertiary'))
-        .width('100%')
-        .margin({ bottom: 8 })
-      Row() {
-        Text($r('app.string.dev_tools_refresh_rate', `${this.screenRefreshRate}`))
-          .fontSize(13)
-          .fontColor($r('sys.color.font_primary'))
-          .layoutWeight(1)
-        Text($r('app.string.dev_tools_refresh'))
-          .fontSize(13)
-          .fontColor($r('sys.color.font_emphasize'))
-          .onClick((): void => this.loadScreenRefreshRate())
-      }
-      .width('100%')
-      .height(40)
-      .padding({ left: 12, right: 12 })
-      .backgroundColor($r('sys.color.comp_background_list_card'))
-      .borderRadius(10)
-      .margin({ bottom: 8 })
-      Row() {
-        Text(this.fpsProbeRunning
-          ? $r('app.string.dev_tools_fps_running', `${this.fpsProbeFrames}`)
-          : $r('app.string.dev_tools_fps_start'))
-          .fontSize(13)
-          .fontColor($r('sys.color.font_primary'))
-          .layoutWeight(1)
-      }
-      .width('100%')
-      .height(40)
-      .padding({ left: 12, right: 12 })
-      .backgroundColor($r('sys.color.comp_background_list_card'))
-      .borderRadius(10)
-      .margin({ bottom: 8 })
-      .onClick((): void => {
-        if (this.fpsProbeRunning) {
-          this.stopFpsProbe();
-        } else {
-          this.startFpsProbe();
-        }
-      })
-      // 0 宽高不可见驱动：DisplaySync 回调改值触发真实绘制，让 120Hz 请求反映为实际帧
-      Text(`${this.fpsProbeTick}`)
-        .fontSize(1)
-        .width(1)
-        .height(1)
-        .opacity(0)
-        .position({ x: 0, y: 0 })
-      this.devEntryRow($r('app.string.menu_debug_share'), 'pages/DevShareHost')
-      this.devEntryRow($r('app.string.menu_debug_query'), 'pages/DevQueryCheck')
-      this.devEntryRow($r('app.string.menu_debug_repo'), 'pages/DevRepoCheck')
-      this.devEntryRow($r('app.string.menu_debug_card'), 'pages/DevCardCompare')
-    }
-    .width('100%')
-    .margin({ top: 24 })
-  }
-
-  // ===== "关于"半模态（DESIGN §5.5）=====
-
-  @Builder
-  aboutInfoBlock() {
-    Column() {
-      Text($r('app.string.about_data_source'))
-        .fontSize(14)
-        .lineHeight(19)
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('sys.color.font_secondary'))
-        .width('100%')
-      Text($r('app.string.about_data_name'))
-        .fontSize(16)
-        .lineHeight(22)
-        .fontWeight(FontWeight.Regular)
-        .fontColor($r('sys.color.font_primary'))
-        .width('100%')
-        .margin({ top: 8 })
-      Text($r('app.string.about_license_line'))
-        .fontSize(14)
-        .lineHeight(20)
-        .fontWeight(FontWeight.Regular)
-        .fontColor($r('sys.color.font_secondary'))
-        .width('100%')
-        .margin({ top: 4 })
-      if (this.entriesCount !== '') {
-        Text($r('app.string.about_entries_count', this.entriesCount))
-          .fontSize(14)
-          .lineHeight(20)
-          .fontWeight(FontWeight.Regular)
-          .fontColor($r('sys.color.font_secondary'))
-          .width('100%')
-          .margin({ top: 4 })
-      }
-      Text($r('app.string.about_license_full'))
-        .fontSize(12)
-        .lineHeight(18)
-        .fontWeight(FontWeight.Regular)
-        .fontColor($r('sys.color.font_tertiary'))
-        .width('100%')
-        .margin({ top: 12 })
-    }
-    .alignItems(HorizontalAlign.Start)
-    .backgroundColor($r('sys.color.comp_background_list_card'))
-    .borderRadius(16)
-    .padding(16)
-    .width('100%')
-  }
-
+  /** 面板内容与首页 hero 字标共用 view/AboutSheet（DESIGN §5.5），参数见 aboutSheetOptions */
   @Builder
   aboutBuilder() {
-    Scroll() {
-      Column() {
-        Image($r('app.media.startIcon'))
-          .width(64)
-          .height(64)
-          .borderRadius(14)
-        Text($r('app.string.about_app_name'))
-          .fontSize(24)
-          .lineHeight(30)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('sys.color.font_primary'))
-          .margin({ top: 16 })
-        Text($r('app.string.about_app_desc'))
-          .fontSize(14)
-          .lineHeight(20)
-          .fontWeight(FontWeight.Regular)
-          .fontColor($r('sys.color.font_secondary'))
-          .margin({ top: 4 })
-        Column() {
-          this.aboutInfoBlock()
-        }
-        .width('100%')
-        .margin({ top: 24 })
-        Text($r('app.string.about_version', this.versionName))
-          .fontSize(12)
-          .lineHeight(16)
-          .fontWeight(FontWeight.Regular)
-          .fontColor($r('sys.color.font_tertiary'))
-          .margin({ top: 16, bottom: 24 })
-          .onClick((): void => this.onVersionTap())
-        if (BuildProfile.DEBUG && this.devToolsVisible) {
-          this.devToolsBlock()
-        }
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Center)
-      .padding({ left: 24, right: 24, top: 32 })
-    }
-    .width('100%')
-    .height('100%')
-    .scrollBar(BarState.Off)
-    .align(Alignment.Top)
+    AboutSheet()
   }
 
   // ===== 状态块（样式复用首页）=====
@@ -631,13 +304,10 @@ export struct WordDetail {
       }
       .width('100%')
       .height('100%')
-      .bindSheet(this.aboutVisible!!, this.aboutBuilder(), {
-        detents: [SheetSize.MEDIUM],
-        systemMaterial: new uiMaterial.ImmersiveMaterial({ style: uiMaterial.ImmersiveStyle.THICK }),
-        onDisappear: (): void => {
+      .bindSheet(this.aboutVisible!!, this.aboutBuilder(),
+        aboutSheetOptions((): void => {
           this.aboutVisible = false;
-        }
-      })
+        }))
     }
     .titleBar({
       enableComponentSafeArea: true,
