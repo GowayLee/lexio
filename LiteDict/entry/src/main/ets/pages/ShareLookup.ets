@@ -514,10 +514,13 @@ struct ShareLookup {
           .padding({ left: 16, right: 16 })
         }
       }
+      // 末尾滚动留白：视口不做 padding 内缩（List.padding 是视口裁剪），块体铺到嵌入区物理底边
+      ListItem() {
+        Column().width('100%').height(32)
+      }
     }
     .width('100%')
     .layoutWeight(1)
-    .padding({ bottom: 32 })
     .scrollBar(BarState.Off)
     .edgeEffect(EdgeEffect.Spring)
   }

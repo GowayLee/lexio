@@ -266,6 +266,7 @@ export default class DictShareExt extends ShareExtensionAbility {
 - 冷启动：`aa start -W` 的 TotalTime 可用（debug 包；release 包不支持 `-W`）。本项目 debug 包在 x86 模拟器上 TotalTime 83–141 ms，只作回归对比。
 - **调试签名需要本人登录**：`devecocli signature generate --type debug` 的前置是 `devecocli auth login`，保存的 `token.dek` 会失效，登录要在浏览器里用华为开发者账号授权，Agent 无法代做；未登录期间只能出 unsigned 包（仅模拟器可装）。
 - 分层应用图标：`AppScope` 与 `entry` 的 `media/` 各放 `background.png` / `foreground.png` / `layered_image.json`，桌面显示时系统自动套圆角遮罩（实测 1024×1024 的 PNG 正常，见 `notes/evidence/图标-桌面显示.png`）。
+- **`hdc install -r`（覆盖安装）可能不真正生效（2026-12-13 模拟器实测）**：症状三连——旧进程继续跑**旧代码**（改动"不生效"的假象）、`onCreate` 距进程 fork 拖 33–59 s、`aa start --ps` 传入的调试参数**全部丢失**（`want.parameters` 里没有对应键）；连带 `snapshot_display` 一直回同一旧帧。解法：`hdc uninstall <bundle>` 后干净 `hdc install`。诊断手段：`EntryAbility.onCreate` 顶部无条件打 `want_params=<JSON>`（2026-12-13 加入，跑在所有 DEBUG 门禁之前），日志里没有它 = 参数没到 / 跑的不是新包。
 
 ### 10.4 查询层（阶段 C 设备实测，2026-12-05）
 

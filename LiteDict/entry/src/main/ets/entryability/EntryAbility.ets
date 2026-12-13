@@ -77,6 +77,8 @@ export default class EntryAbility extends UIAbility {
   private debugPage: string = '';
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    // 诊断：无条件打印收到的 want.parameters（--ps 调试参数排障用；上线前可移除）
+    hilog.info(DOMAIN, TAG, '%{public}s', `want_params=${JSON.stringify(want.parameters ?? {})}`);
     // 深浅色：默认跟随系统；debug 传 --ps colorMode dark|light 时覆盖（只影响本次进程）
     let colorMode = ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
     if (BuildProfile.DEBUG && want.parameters) {

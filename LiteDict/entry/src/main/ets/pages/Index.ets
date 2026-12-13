@@ -861,7 +861,9 @@ struct Index {
   /** 结果列表：全屏滚动，首行上沿正好贴住雾幕下沿（羽化带外沿），块体一路铺到屏幕底边；
    *  上滑行从标题栏下穿过被渐变模糊（DESIGN §3 / §4.1）。
    *  顶部留白必须做成滚动内容里的第一个空 item——ArkUI 的 List.padding 是视口内缩（内容会被
-   *  硬裁在留白下沿，永远滚不到标题栏下面），会让原生渐变模糊没有东西可糊。 */
+   *  硬裁在留白下沿，永远滚不到标题栏下面），会让原生渐变模糊没有东西可糊。
+   *  底部同理（v1.3 边界规则）：视口不做 padding 内缩，末尾滚动留白做成最后一个空 item，
+   *  列表块体一路铺到屏幕物理底边（导航指示条只作悬浮条压在上面）。 */
   @Builder
   suggestionList() {
     List({ scroller: this.listScroller }) {
@@ -873,10 +875,12 @@ struct Index {
       } else if (this.result !== null) {
         this.zhItems()
       }
+      ListItem() {
+        Column().width('100%').height(32)
+      }
     }
     .width('100%')
     .height('100%')
-    .padding({ bottom: 32 })
     .scrollBar(BarState.Off)
     .edgeEffect(EdgeEffect.Spring)
   }

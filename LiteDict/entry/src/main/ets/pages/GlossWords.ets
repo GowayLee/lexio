@@ -156,10 +156,13 @@ export struct GlossWords {
               })
             }
           }, (s: Suggestion) => s.word)
+          // 末尾滚动留白：视口不做 padding 内缩（List.padding 是视口裁剪），块体一路铺到屏幕物理底边
+          ListItem() {
+            Column().width('100%').height(32)
+          }
         }
         .width('100%')
         .height('100%')
-        .padding({ bottom: 32 })
         .clip(false)
         .scrollBar(BarState.Off)
         .edgeEffect(EdgeEffect.Spring)
