@@ -14,7 +14,7 @@ import { HdsListItemCard, PrefixCustomBuilder } from '@kit.UIDesignKit';
 import { DictDb } from '../store/DictDb';
 import { DictRepository } from '../store/DictRepository';
 import { DefCard, DictDbState } from '../model/DictTypes';
-import { logError, logInfo } from '../common/Logger';
+import { formatError, logError, logInfo } from '../common/Logger';
 
 /** 对比用词条（任务书 E 节指定） */
 const COMPARE_WORDS: string[] = ['paradigm', 'run', 'serendipity'];
@@ -30,14 +30,12 @@ interface WordCards {
 @Entry
 struct DevCardCompare {
   @Local items: WordCards[] = [];
-  @Local dbState: DictDbState = DictDb.getInstance().getState();
   private scroller: Scroller = new Scroller();
   private dbListener?: (state: DictDbState) => void;
 
   aboutToAppear(): void {
     const db = DictDb.getInstance();
     this.dbListener = (state: DictDbState) => {
-      this.dbState = state;
       if (state === DictDbState.READY) {
         this.load();
       }
@@ -48,7 +46,7 @@ struct DevCardCompare {
     } else {
       const ctx = this.getUIContext().getHostContext() as common.Context;
       db.ensureReady(ctx).catch((err: BusinessError) => {
-        logError(`card_ensure_ready_error code=${err.code} message=${err.message}`);
+        logError(`card_ensure_ready_error ${formatError(err)}`);
       });
     }
   }
@@ -72,8 +70,7 @@ struct DevCardCompare {
           out.push(wc);
         }
       } catch (err) {
-        const be = err as BusinessError;
-        logError(`card_lookup_failed word=${w} code=${be.code} message=${be.message}`);
+        logError(`card_lookup_failed word=${w} ${formatError(err)}`);
       }
     }
     this.items = out;

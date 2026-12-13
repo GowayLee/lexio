@@ -7,9 +7,11 @@
  * 分区标题规则：中文释义 / 英文释义两个标题仅在中英释义同时存在时显示；词形变化标题只要 forms 非空就显示。
  */
 import { DefCard, EntryView, FormItem } from '../model/DictTypes';
-import { splitDefTokens, squashSpaces, wrapPhonetic } from '../text/DictParse';
-import { DefToken } from '../text/DictParse';
+import { DefToken, splitDefTokens, squashSpaces, wrapPhonetic } from '../text/DictParse';
 import { TagRow } from './TagRow';
+
+/** 无标题分区（中英只有一块时）的卡片组上边距（vp，与有标题分区节奏一致） */
+const UNTITLED_SECTION_TOP_VP = 16;
 
 @ComponentV2
 export struct WordEntryView {
@@ -20,7 +22,11 @@ export struct WordEntryView {
   /** 英文释义里的词是否可点（默认 true；分享页传 false：嵌入页不能跳转，词按普通片段渲染，DESIGN §5.4） */
   @Param clickableWords: boolean = true;
   /** 英文释义里的词被点击（上抛给外层压栈新详情） */
-  @Event onWordClick: (word: string) => void;
+  @Event onWordClick: (word: string) => void = () => {};
+
+  @Computed private get displayPhonetic(): string {
+    return this.view !== null ? wrapPhonetic(this.view.entry.phonetic) : '';
+  }
 
   /** 词形回退提示条文案：ran 是 run 的过去式；多值类型「过去式 / 过去分词」；类型为空「ran 的原形是 run」 */
   private formOfHintText(): ResourceStr {
@@ -51,17 +57,8 @@ export struct WordEntryView {
   }
 
   /** 中文释义 / 英文释义分区标题只在两块同时存在时显示（DESIGN §5.2） */
-  private showZhTitle(): boolean {
+  private hasBothDefSections(): boolean {
     return this.view !== null && this.view.zhCards.length > 0 && this.view.enCards.length > 0;
-  }
-
-  private showEnTitle(): boolean {
-    return this.showZhTitle();
-  }
-
-  /** 无标题分区（中英只有一块时）的卡片组上边距，保持与有标题分区一致的 16 节奏 */
-  private untitledGroupTop(): number {
-    return 16;
   }
 
   /** 中文 / 英文释义卡（写法照 DevCardCompare.cardB 自绘；英文卡正文逐词切 Span 可点） */
@@ -200,8 +197,8 @@ export struct WordEntryView {
           .accessibilityText(this.view.entry.word)
 
         // 音标：16/22 Regular 二级色（compact 14/19），空串不渲染
-        if (wrapPhonetic(this.view.entry.phonetic) !== '') {
-          Text(wrapPhonetic(this.view.entry.phonetic))
+        if (this.displayPhonetic !== '') {
+          Text(this.displayPhonetic)
             .fontSize(this.compact ? 14 : 16)
             .lineHeight(this.compact ? 19 : 22)
             .fontWeight(FontWeight.Regular)
@@ -250,7 +247,7 @@ export struct WordEntryView {
         } else {
           // 中文释义分区 → 英文释义分区 → 词形变化分区；哪块没有就不占位、不出标题
           if (this.view.zhCards.length > 0) {
-            if (this.showZhTitle()) {
+            if (this.hasBothDefSections()) {
               this.sectionTitle($r('app.string.detail_section_zh'))
             }
             Column({ space: 8 }) {
@@ -260,10 +257,10 @@ export struct WordEntryView {
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
-            .margin({ top: this.showZhTitle() ? 0 : this.untitledGroupTop() })
+            .margin({ top: this.hasBothDefSections() ? 0 : UNTITLED_SECTION_TOP_VP })
           }
           if (this.view.enCards.length > 0) {
-            if (this.showEnTitle()) {
+            if (this.hasBothDefSections()) {
               this.sectionTitle($r('app.string.detail_section_en'))
             }
             Column({ space: 8 }) {
@@ -273,7 +270,7 @@ export struct WordEntryView {
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
-            .margin({ top: this.showEnTitle() ? 0 : this.untitledGroupTop() })
+            .margin({ top: this.hasBothDefSections() ? 0 : UNTITLED_SECTION_TOP_VP })
           }
           if (this.view.forms.length > 0) {
             this.sectionTitle($r('app.string.detail_section_forms'))

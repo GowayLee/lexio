@@ -13,18 +13,6 @@
       "value": "Lexio"
     },
     {
-      "name": "home_title",
-      "value": "Lexio"
-    },
-    {
-      "name": "home_dev_check_button",
-      "value": "查询自检"
-    },
-    {
-      "name": "home_dev_share_button",
-      "value": "分享自测"
-    },
-    {
       "name": "share_ability_label",
       "value": "查词典"
     },
@@ -87,10 +75,6 @@
     {
       "name": "detail_back_label",
       "value": "返回"
-    },
-    {
-      "name": "detail_more_label",
-      "value": "更多"
     },
     {
       "name": "menu_about",

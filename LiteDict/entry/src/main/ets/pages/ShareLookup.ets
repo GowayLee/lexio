@@ -29,15 +29,18 @@ import { ShareSessionHolder } from '../shareability/ShareSessionHolder';
 import { DictDb } from '../store/DictDb';
 import { DictRepository } from '../store/DictRepository';
 import { DictDbState, EntryView, LookupResult, ShareHit, ShareResolution } from '../model/DictTypes';
-import { fallbackGloss, oneLineGloss, squashSpaces } from '../text/DictParse';
-import { logInfo, logError } from '../common/Logger';
+import { fallbackGloss, oneLineGloss } from '../text/DictParse';
+import { formatError, logInfo, logError } from '../common/Logger';
+import {
+  DEBUG_KEY_SHARE_DELAY_MS, DEBUG_KEY_SHARE_IS_LINK, DEBUG_KEY_SHARE_TEXT
+} from '../common/DebugConfig';
+import { LIST_BOTTOM_SPACER_VP } from '../view/PageChrome';
 import { SuggestionRow } from '../view/SuggestionRow';
 import { WordEntryView } from '../view/WordEntryView';
+import BuildProfile from 'BuildProfile';
 
-/** 预览模式的 AppStorage 键（EntryAbility 写入；与 EntryAbility 里的常量保持一致） */
-const KEY_SHARE_TEXT = 'debug.shareText';
-const KEY_SHARE_IS_LINK = 'debug.shareIsLink';
-const KEY_SHARE_DELAY = 'debug.shareDelayMs';
+/** 分享详情页状态机 */
+type SharePageState = 'LOADING' | 'SINGLE' | 'LIST' | 'DETAIL' | 'EMPTY' | 'UNSUPPORTED' | 'ERROR';
 
 /** LOADING 文案里分享文本的最大字符数（超出加 …） */
 const LOADING_TEXT_CHARS = 16;
@@ -73,7 +76,7 @@ function buildMissingShown(missing: string[], total: number): string {
 @ComponentV2
 struct ShareLookup {
   /** 页面状态机（LOADING/SINGLE/LIST/DETAIL/EMPTY/UNSUPPORTED/ERROR） */
-  @Local uiState: string = 'LOADING';
+  @Local uiState: SharePageState = 'LOADING';
   /** 分享文本（LOADING 文案与打点用） */
   @Local shareText: string = '';
   /** LIST 行数据 */
@@ -121,8 +124,8 @@ struct ShareLookup {
     logInfo(`share_mode=${this.realMode ? 'real' : 'preview'}`);
 
     // 预览参数（仅 debug 传得进来；文本键读后清空）
-    if (!this.realMode) {
-      const delayRaw = AppStorage.get<string>(KEY_SHARE_DELAY) ?? '';
+    if (!this.realMode && BuildProfile.DEBUG) {
+      const delayRaw = AppStorage.get<string>(DEBUG_KEY_SHARE_DELAY_MS) ?? '';
       const n = parseInt(delayRaw, 10);
       this.previewDelayMs = isNaN(n) || n < 0 ? 0 : n;
     }
@@ -148,7 +151,7 @@ struct ShareLookup {
     } else {
       const ctx = this.getUIContext().getHostContext() as common.Context;
       db.ensureReady(ctx).catch((err: BusinessError) => {
-        logError(`share_ensure_ready_error code=${err.code} message=${err.message}`);
+        logError(`share_ensure_ready_error ${formatError(err)}`);
       });
     }
 
@@ -181,8 +184,7 @@ struct ShareLookup {
           this.pendingIsLink = u.includes('hyperlink') || u.includes('html') || u.includes('url');
         }
       } catch (err) {
-        const be = err as BusinessError;
-        logError(`share_get_shareddata_failed code=${be.code} message=${be.message}`);
+        logError(`share_get_shareddata_failed ${formatError(err)}`);
       }
       this.shareText = this.pendingText;
       this.hasPending = true;
@@ -190,13 +192,17 @@ struct ShareLookup {
       return;
     }
     // 预览模式：无 shareText 参数 → 直接 EMPTY（任务 §1.2 第 2 点）
-    const text = AppStorage.get<string>(KEY_SHARE_TEXT) ?? '';
-    if (text !== '') {
-      AppStorage.setOrCreate<string>(KEY_SHARE_TEXT, '');
-      this.pendingText = text;
-      this.pendingIsLink = (AppStorage.get<string>(KEY_SHARE_IS_LINK) ?? '') === '1';
-      this.shareText = text;
-      this.hasPending = true;
+    if (BuildProfile.DEBUG) {
+      const text = AppStorage.get<string>(DEBUG_KEY_SHARE_TEXT) ?? '';
+      if (text !== '') {
+        AppStorage.setOrCreate<string>(DEBUG_KEY_SHARE_TEXT, '');
+        this.pendingText = text;
+        this.pendingIsLink = (AppStorage.get<string>(DEBUG_KEY_SHARE_IS_LINK) ?? '') === '1';
+        this.shareText = text;
+        this.hasPending = true;
+      } else {
+        this.applyEmptyDirectly();
+      }
     } else {
       this.applyEmptyDirectly();
     }
@@ -233,8 +239,7 @@ struct ShareLookup {
       const r = await DictRepository.getInstance().resolveText(text, isLink);
       this.applyResolution(r, text);
     } catch (err) {
-      const be = err as BusinessError;
-      logError(`share_resolve_failed code=${be.code} message=${be.message}`);
+      logError(`share_resolve_failed ${formatError(err)}`);
       this.uiState = 'ERROR';
     }
   }
@@ -288,7 +293,7 @@ struct ShareLookup {
         rows.push({
           word: `${h.zhTerm} → ${h.entry.word}`,
           phonetic: h.entry.phonetic,
-          gloss: squashSpaces(oneLineGloss(h.entry.translation, h.entry.definition)),
+          gloss: oneLineGloss(h.entry.translation, h.entry.definition),
           hitIndex: i
         });
       } else if (h.hit !== null) {
@@ -296,7 +301,7 @@ struct ShareLookup {
         rows.push({
           word: h.text,
           phonetic: h.hit.phonetic,
-          gloss: squashSpaces(oneLineGloss(h.hit.translation, h.hit.definition)),
+          gloss: oneLineGloss(h.hit.translation, h.hit.definition),
           hitIndex: i
         });
       } else {
@@ -304,7 +309,7 @@ struct ShareLookup {
         rows.push({
           word: h.text,
           phonetic: '',
-          gloss: squashSpaces(fallbackGloss(h.formOf)),
+          gloss: fallbackGloss(h.formOf),
           hitIndex: i
         });
       }
@@ -342,17 +347,15 @@ struct ShareLookup {
       const session = ShareSessionHolder.session;
       session?.terminateSelfWithResult({ resultCode: systemShare.ShareAbilityResultCode.CLOSE })
         .catch((err: BusinessError) => {
-          logError(`share_close_failed code=${err.code} message=${err.message}`);
+          logError(`share_close_failed ${formatError(err)}`);
         });
     } else {
       (this.getUIContext().getHostContext() as common.UIAbilityContext).terminateSelf()
         .catch((err: BusinessError) => {
-          logError(`share_close_failed code=${err.code} message=${err.message}`);
+          logError(`share_close_failed ${formatError(err)}`);
         });
     }
   }
-
-  // ===== 顶栏（高 48，所有状态常驻，DESIGN §5.4）=====
 
   @Builder
   topBar() {
@@ -425,8 +428,6 @@ struct ShareLookup {
     .alignItems(VerticalAlign.Center)
   }
 
-  // ===== 正文区（各状态，DESIGN §5.4 / §4.6）=====
-
   /** LOADING：居中；词库未就绪或分享数据未取到 → 词库准备中 */
   @Builder
   loadingBody() {
@@ -465,10 +466,7 @@ struct ShareLookup {
         WordEntryView({
           view: this.detailView,
           compact: true,
-          clickableWords: false,
-          onWordClick: (_w: string): void => {
-            // 分享页词不可点（clickableWords=false），此回调不会触发
-          }
+          clickableWords: false
         })
       }
       .width('100%')
@@ -516,7 +514,7 @@ struct ShareLookup {
       }
       // 末尾滚动留白：视口不做 padding 内缩（List.padding 是视口裁剪），块体铺到嵌入区物理底边
       ListItem() {
-        Column().width('100%').height(32)
+        Column().width('100%').height(LIST_BOTTOM_SPACER_VP)
       }
     }
     .width('100%')

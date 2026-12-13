@@ -1,5 +1,5 @@
 /**
- * 数据层公共类型（探针阶段最小集，后续 DictRepository 在此扩展）。
+ * 数据层与查询层公共类型（手册 §7.1 / §8）。
  */
 
 /** 词库就绪状态（手册 §7.2：notReady / preparing / ready / failed） */
@@ -10,9 +10,15 @@ export enum DictDbState {
   PREPARING = 1,
   /** 可查询 */
   READY = 2,
-  /** 准备失败，不可恢复（探针阶段） */
+  /** 准备失败（自愈后仍失败） */
   FAILED = 3
 }
+
+/** 词库落盘方式：copy=首次拷贝 / reuse=复用已有文件 / ''=尚未落盘 */
+export type ProvisionMode = 'copy' | 'reuse' | '';
+
+/** 首页搜索模式：en=英文 / zh=中文 / ''=空输入 */
+export type SearchMode = 'en' | 'zh' | '';
 
 /** meta 表一行（key-value） */
 export interface MetaRow {
@@ -52,8 +58,6 @@ export function dictStateLabel(state: DictDbState): string {
       return '未知';
   }
 }
-
-// ===== 查询层数据类型（手册 §7.1 model/，阶段 C） =====
 
 /** dict 表一行（Q1 的全部列，手册 §6.2；列序见 DictRepository.Q1_SQL） */
 export interface DictEntry {
@@ -107,10 +111,10 @@ export interface Suggestion {
   rank: number;
 }
 
-/** 首页搜索结果（8.1–8.4）：mode 为 'en' | 'zh' | ''（空输入） */
+/** 首页搜索结果（8.1–8.4） */
 export interface HomeResult {
   input: string;
-  mode: string;
+  mode: SearchMode;
   exact: Suggestion | null;
   /** 置顶词的词形回退信息：纯变化形跳原形 / Q5 回退时有值（DESIGN §5.1 置顶行 "ran /ræn/ run的过去式" 用）；不进对照形状 */
   exactFormOf: FormOf | null;

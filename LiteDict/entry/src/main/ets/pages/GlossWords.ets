@@ -18,23 +18,22 @@ import {
 import { DictDb } from '../store/DictDb';
 import { DictRepository } from '../store/DictRepository';
 import { DictDbState, Suggestion } from '../model/DictTypes';
-import { logInfo, logError } from '../common/Logger';
+import { formatError, logInfo, logError } from '../common/Logger';
 import { SuggestionRow } from '../view/SuggestionRow';
-
-/** 标题栏渐变模糊蒙层向下延伸高度（vp，与首页 / 详情页同口径） */
-const FOG_MASK_EXTRA_VP = 40;
-
-/** 标题栏渐变模糊半径（0–128，与首页 / 详情页同口径） */
-const FOG_BLUR_RADIUS = 60;
+import {
+  dbPreparingView, FOG_BLUR_RADIUS, FOG_MASK_EXTRA_VP, HINT_TOP_MARGIN, LIST_BOTTOM_SPACER_VP
+} from '../view/PageChrome';
 
 @ComponentV2
 export struct GlossWords {
-  /** 被查询的中文词（首页 pushPathByName 前经 Index 的 glossTerm 传入） */
+  /** 被查询的中文词（首页 pushPathByName 经路由参数传入） */
   @Param term: string = '';
   /** 导航栈（首页传入；行点击压栈详情页用） */
   @Param pathStack: NavPathStack = new NavPathStack();
   /** 英文候选行（Q3，≤12） */
   @Local rows: Suggestion[] = [];
+  /** 候选查询是否已返回（区分"正在查询"与"未收录"，避免首帧闪现未收录文案） */
+  @Local isLoaded: boolean = false;
   /** 词库状态（首页已 ensureReady，这里兜底订阅） */
   @Local dbState: DictDbState = DictDb.getInstance().getState();
   private listScroller: Scroller = new Scroller();
@@ -55,7 +54,7 @@ export struct GlossWords {
       // 正常从首页进入时词库已就绪；兜底触发一次准备
       const ctx = this.getUIContext().getHostContext() as common.Context;
       db.ensureReady(ctx).catch((err: BusinessError) => {
-        logError(`gloss_ensure_ready_error code=${err.code} message=${err.message}`);
+        logError(`gloss_ensure_ready_error ${formatError(err)}`);
       });
     }
   }
@@ -70,8 +69,10 @@ export struct GlossWords {
   private load(): void {
     DictRepository.getInstance().glossCandidates(this.term).then((rows: Suggestion[]) => {
       this.rows = rows;
+      this.isLoaded = true;
     }).catch((err: BusinessError) => {
-      logError(`gloss_candidates_failed code=${err.code} message=${err.message}`);
+      this.isLoaded = true;
+      logError(`gloss_candidates_failed ${formatError(err)}`);
     });
   }
 
@@ -103,29 +104,7 @@ export struct GlossWords {
       .fontWeight(FontWeight.Regular)
     }
     .width('100%')
-    .margin({ top: 64 })
-    .alignItems(HorizontalAlign.Center)
-  }
-
-  /** 词库准备中（样式照 DESIGN §4.6 的准备中块） */
-  @Builder
-  preparingState() {
-    Column() {
-      Row() {
-        LoadingProgress()
-          .width(20)
-          .height(20)
-          .color($r('sys.color.font_secondary'))
-        Text($r('app.string.home_db_preparing'))
-          .fontSize(14)
-          .lineHeight(20)
-          .fontColor($r('sys.color.font_secondary'))
-          .margin({ left: 8 })
-      }
-      .alignItems(VerticalAlign.Center)
-    }
-    .width('100%')
-    .margin({ top: 64 })
+    .margin({ top: HINT_TOP_MARGIN })
     .alignItems(HorizontalAlign.Center)
   }
 
@@ -133,7 +112,15 @@ export struct GlossWords {
     HdsNavDestination() {
       if (this.isDbBusy()) {
         // FAILED 从首页不可达（首页失败态先拦截），按无候选处理
-        this.preparingState()
+        Column() {
+          dbPreparingView()
+        }
+        .width('100%')
+        .margin({ top: HINT_TOP_MARGIN })
+      } else if (!this.isLoaded) {
+        Column()
+          .width('100%')
+          .height('100%')
       } else if (this.rows.length === 0) {
         this.notFoundState()
       } else {
@@ -158,7 +145,7 @@ export struct GlossWords {
           }, (s: Suggestion) => s.word)
           // 末尾滚动留白：视口不做 padding 内缩（List.padding 是视口裁剪），块体一路铺到屏幕物理底边
           ListItem() {
-            Column().width('100%').height(32)
+            Column().width('100%').height(LIST_BOTTOM_SPACER_VP)
           }
         }
         .width('100%')

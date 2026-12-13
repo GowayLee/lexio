@@ -8,7 +8,7 @@ import { uniformTypeDescriptor as utd } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DictDb } from '../store/DictDb';
-import { logInfo, logError } from '../common/Logger';
+import { formatError, logInfo, logError } from '../common/Logger';
 
 /** 预置文本（阶段 E 调试六件套：单词 / 短语 / 段落 / 纯中文 / 链接 / 空串）。
  *  段落含生僻词 serendipity 与两个未收录词 brillig、slithy（已对照成品库确认不在 dict），
@@ -40,7 +40,7 @@ struct DevShareHost {
         // fire-and-forget 预热：让主进程与分享进程同时首启（并发竞争探针用）
         const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
         DictDb.getInstance().ensureReady(ctx).catch((err: BusinessError) => {
-          logError(`host_preheat_error code=${err.code} message=${err.message}`);
+          logError(`host_preheat_error ${formatError(err)}`);
         });
         logInfo('host_preheat_fired（主进程 ensureReady 已触发，不等待）');
       }
@@ -58,9 +58,9 @@ struct DevShareHost {
       this.out = `show 成功（utd=${utdType} preheat=${preheat}）`;
       logInfo(`host_show_ok utd=${utdType} preheat=${preheat}`);
     } catch (err) {
-      const be = err as BusinessError;
-      this.out = `show 失败：code=${be.code} message=${be.message}`;
-      logError(`host_show_failed code=${be.code} message=${be.message}`);
+      const reason = formatError(err);
+      this.out = `show 失败：${reason}`;
+      logError(`host_show_failed ${reason}`);
     }
   }
 

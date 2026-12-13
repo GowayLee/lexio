@@ -61,7 +61,7 @@ PHONETIC_FIX = str.maketrans({
 CSV_COLS = ["word", "sw", "phonetic", "definition", "translation", "pos", "collins",
             "oxford", "tag", "bnc", "frq", "exchange", "detail", "audio"]
 
-# 手册 6.4 的期望数字，用于 ±10% 对账（偏差只告警，不算失败）
+# 手册 6.4 的期望数字，用于 ±10% 对账（超出 ±10% 判定失败）
 EXPECTED = {"dict": 770611, "gloss": 431334, "forms": 68266, "meta": 5}
 
 
@@ -126,27 +126,36 @@ def load_entries(csv_path):
                      "oxford", "tag", "bnc", "frq", "exchange"):
             if must not in idx:
                 raise RuntimeError(f"CSV 缺少必需列 {must!r}，表头为: {header}")
-        g = lambda c, row: row[idx[c]] if c in idx else ""
+        word_col = idx["word"]
+        phonetic_col = idx["phonetic"]
+        definition_col = idx["definition"]
+        translation_col = idx["translation"]
+        collins_col = idx["collins"]
+        oxford_col = idx["oxford"]
+        tag_col = idx["tag"]
+        bnc_col = idx["bnc"]
+        frq_col = idx["frq"]
+        exchange_col = idx["exchange"]
         for i, row in enumerate(reader):
             if i % 100000 == 0:
                 print(f"  已读取 {i} 行...", flush=True)
             if len(row) < len(header):   # 短行丢弃（与原型管线一致；实测本数据为 0 行）
                 short += 1
                 continue
-            w = g("word", row).strip()
+            w = row[word_col].strip()
             if not w:
                 continue
             entries.append((
                 w,
-                clean_phonetic(g("phonetic", row)),
-                unescape(g("definition", row)),
-                unescape(g("translation", row)),
-                to_int(g("collins", row)),
-                to_int(g("oxford", row)),
-                g("tag", row).strip(),
-                to_int(g("bnc", row)),
-                to_int(g("frq", row)),
-                g("exchange", row).strip(),
+                clean_phonetic(row[phonetic_col]),
+                unescape(row[definition_col]),
+                unescape(row[translation_col]),
+                to_int(row[collins_col]),
+                to_int(row[oxford_col]),
+                row[tag_col].strip(),
+                to_int(row[bnc_col]),
+                to_int(row[frq_col]),
+                row[exchange_col].strip(),
             ))
     return entries, short
 
@@ -156,7 +165,7 @@ def load_entries(csv_path):
 # ---------------------------------------------------------------------------
 
 def build(csv_path, dst):
-    """完整建库流程。返回 (entries_count, gloss_count, forms_count)。"""
+    """完整建库流程。返回 {"dict": int, "gloss": int, "forms_stored": int}。"""
     t0 = time.time()
     entries, short = load_entries(csv_path)
     print(f"CSV 解析完成: {len(entries)} 条有效词条（短行丢弃 {short}），耗时 {time.time() - t0:.1f}s", flush=True)
@@ -169,7 +178,8 @@ def build(csv_path, dst):
     entries.sort(key=lambda e: e[0].lower())
 
     db = sqlite3.connect(dst)
-    db.executescript("""
+    try:
+        db.executescript("""
 PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA page_size=4096;
 CREATE TABLE dict (
   word TEXT PRIMARY KEY COLLATE NOCASE, phonetic TEXT NOT NULL DEFAULT '',
@@ -185,69 +195,70 @@ CREATE TABLE forms (form TEXT NOT NULL COLLATE NOCASE, lemma TEXT NOT NULL,
   kind TEXT NOT NULL DEFAULT '', PRIMARY KEY (form, lemma)) WITHOUT ROWID;
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """)
-    db.execute("BEGIN")
+        db.execute("BEGIN")
 
-    # ---- dict ----
-    db.executemany(
-        "INSERT INTO dict VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-        ((w, ph, df, tr, ex, co, ox, tag, bnc, frq, rank[w.lower()])
-         for (w, ph, df, tr, co, ox, tag, bnc, frq, ex) in entries))
+        # ---- dict ----
+        db.executemany(
+            "INSERT INTO dict VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            ((w, ph, df, tr, ex, co, ox, tag, bnc, frq, rank[w.lower()])
+             for (w, ph, df, tr, co, ox, tag, bnc, frq, ex) in entries))
 
-    # ---- gloss（rich 层）：中文释义词 -> 英文词，自包含词频 ----
-    gloss = set()
-    for (w, ph, df, tr, co, ox, tag, bnc, frq, ex) in entries:
-        if rich(co, ox, tag, bnc, frq, ph):
-            gloss.update((t, w, frq, bnc) for t in terms_of(tr))
-    db.executemany("INSERT OR IGNORE INTO gloss VALUES (?,?,?,?)", sorted(gloss))
-    print(f"gloss 倒排对 {len(gloss)}", flush=True)
+        # ---- gloss（rich 层）：中文释义词 -> 英文词，自包含词频 ----
+        gloss = set()
+        for (w, ph, df, tr, co, ox, tag, bnc, frq, ex) in entries:
+            if rich(co, ox, tag, bnc, frq, ph):
+                gloss.update((t, w, frq, bnc) for t in terms_of(tr))
+        db.executemany("INSERT OR IGNORE INTO gloss VALUES (?,?,?,?)", sorted(gloss))
+        print(f"gloss 倒排对 {len(gloss)}", flush=True)
 
-    # ---- forms：exchange 双向生成（变化形 -> 原形）；同组多类型合并为多值 kind（增强） ----
-    groups = {}   # (form 的 NOCASE 折叠, lemma) -> [form 首次出现的写法, {该组的全部类型}]
+        # ---- forms：exchange 双向生成（变化形 -> 原形）；同组多类型合并为多值 kind（增强） ----
+        groups = {}   # (form 的 NOCASE 折叠, lemma) -> [form 首次出现的写法, {该组的全部类型}]
 
-    def add_pair(form, lemma, kind):
-        key = (form.translate(NOCASE_FOLD), lemma)   # 与主键 NOCASE 口径一致
-        g = groups.get(key)
-        if g is None:
-            groups[key] = g = [form, set()]
-        g[1].add(kind)
+        def add_pair(form, lemma, kind):
+            key = (form.translate(NOCASE_FOLD), lemma)   # 与主键 NOCASE 口径一致
+            g = groups.get(key)
+            if g is None:
+                groups[key] = g = [form, set()]
+            g[1].add(kind)
 
-    for (w, ph, df, tr, co, ox, tag, bnc, frq, ex) in entries:
-        if not ex:
-            continue
-        lemma, kinds = None, {}
-        for part in ex.split("/"):
-            if ":" in part:
-                k, v = part.split(":", 1)
-                k, v = k.strip(), v.strip()
-                if k == "0" and v:
-                    lemma = v          # 变化形词条：0: 指回原形
-                elif k in KIND and v:
-                    kinds[k] = v       # 原形词条：各变化形
-        if lemma and lemma.lower() != w.lower():
-            m = EX_CODE_1.search(ex)
-            add_pair(w, lemma, KIND.get(m.group(1), "") if m else "")
-        for k, v in kinds.items():
-            add_pair(v, w, KIND[k])
-    rows = sorted((g[0], key[1], "/".join(k for k in KIND_ORDER if k in g[1]))
-                  for key, g in groups.items())
-    db.executemany("INSERT INTO forms VALUES (?,?,?)", rows)
-    print(f"forms 词形 {len(rows)} 行（同组多类型已合并）", flush=True)
+        for (w, ph, df, tr, co, ox, tag, bnc, frq, ex) in entries:
+            if not ex:
+                continue
+            lemma, kinds = None, {}
+            for part in ex.split("/"):
+                if ":" in part:
+                    k, v = part.split(":", 1)
+                    k, v = k.strip(), v.strip()
+                    if k == "0" and v:
+                        lemma = v          # 变化形词条：0: 指回原形
+                    elif k in KIND and v:
+                        kinds[k] = v       # 原形词条：各变化形
+            if lemma and lemma.lower() != w.lower():
+                m = EX_CODE_1.search(ex)
+                add_pair(w, lemma, KIND.get(m.group(1), "") if m else "")
+            for k, v in kinds.items():
+                add_pair(v, w, KIND[k])
+        rows = sorted((g[0], key[1], "/".join(k for k in KIND_ORDER if k in g[1]))
+                      for key, g in groups.items())
+        db.executemany("INSERT INTO forms VALUES (?,?,?)", rows)
+        print(f"forms 词形 {len(rows)} 行（同组多类型已合并）", flush=True)
 
-    # ---- meta（5 键；forms 记录去重后的实际行数；不写 built_at 以保证产物可复现） ----
-    db.executemany("INSERT INTO meta VALUES (?,?)", [
-        ("schema_version", "1"), ("entries", str(len(entries))),
-        ("gloss_pairs", str(len(gloss))), ("forms", str(len(rows))),
-        ("source", "ECDICT basic ecdict.csv (MIT)")])
+        # ---- meta（5 键；forms 记录去重后的实际行数；不写 built_at 以保证产物可复现） ----
+        db.executemany("INSERT INTO meta VALUES (?,?)", [
+            ("schema_version", "1"), ("entries", str(len(entries))),
+            ("gloss_pairs", str(len(gloss))), ("forms", str(len(rows))),
+            ("source", "ECDICT basic ecdict.csv (MIT)")])
 
-    db.commit()
-    forms_stored = db.execute("SELECT COUNT(*) FROM forms").fetchone()[0]
-    if forms_stored != len(rows):
-        raise RuntimeError(f"forms 落库 {forms_stored} 行 != 分组结果 {len(rows)} 行")
-    # ---- 收尾：产物不带 -wal/-shm、整理、版本号（与原型同序） ----
-    db.execute("PRAGMA journal_mode=DELETE")
-    db.execute("VACUUM")
-    db.execute("PRAGMA user_version=1")
-    db.close()
+        db.commit()
+        forms_stored = db.execute("SELECT COUNT(*) FROM forms").fetchone()[0]
+        if forms_stored != len(rows):
+            raise RuntimeError(f"forms 落库 {forms_stored} 行 != 分组结果 {len(rows)} 行")
+        # ---- 收尾：产物不带 -wal/-shm、整理、版本号（与原型同序） ----
+        db.execute("PRAGMA journal_mode=DELETE")
+        db.execute("VACUUM")
+        db.execute("PRAGMA user_version=1")
+    finally:
+        db.close()
     print(f"建库完成，耗时 {time.time() - t0:.1f}s", flush=True)
     return {"dict": len(entries), "gloss": len(gloss), "forms_stored": forms_stored}
 
@@ -331,7 +342,7 @@ def verify(dst, want):
         if meta.get("forms") != str(want["forms_stored"]):
             errors.append(f"meta.forms({meta.get('forms')}) != forms 表实际行数 {want['forms_stored']}")
 
-        # 与手册 6.4 对账（±10% 只告警）
+        # 与手册 6.4 对账（偏差超 ±10% 判定失败）
         for t, exp in EXPECTED.items():
             dev = (counts[t] - exp) / exp * 100.0
             mark = "OK" if abs(dev) <= 10 else "偏差超 ±10%"

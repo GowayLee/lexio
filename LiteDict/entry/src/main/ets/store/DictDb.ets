@@ -14,11 +14,10 @@
  */
 import { relationalStore } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
 import { taskpool, process } from '@kit.ArkTS';
 import fs from '@ohos.file.fs';
-import { DictDbState, MetaRow } from '../model/DictTypes';
-import { logInfo, logError } from '../common/Logger';
+import { DictDbState, MetaRow, ProvisionMode } from '../model/DictTypes';
+import { formatError, logInfo, logError } from '../common/Logger';
 
 /** 库文件名（落盘后与 StoreConfig.name 一致） */
 const DB_NAME = 'ecdict.db';
@@ -26,6 +25,8 @@ const DB_NAME = 'ecdict.db';
 const RAW_NAME = 'ecdict.db';
 /** 预置库版本（与 meta.schema_version、PRAGMA user_version 三方一致才可用） */
 const SCHEMA_VERSION = 1;
+/** 残留临时文件清理的年龄阈值（ms）：避免误删另一进程正在写入的 tmp */
+const STALE_TMP_MIN_AGE_MS = 60 * 1000;
 
 /**
  * TaskPool 线程执行：把 HAP 内 rawfile 按 [offset, offset+length) 循环读出，写到临时文件。
@@ -57,15 +58,6 @@ function copyRawFileToTmp(fd: number, offset: number, length: number, tmpPath: s
     fs.closeSync(file);
   }
   return copied;
-}
-
-/** 把任意异常压成一行可打日志的字符串（普通 Error 无 code，只输出 message） */
-function describeErr(err: Object): string {
-  const be = err as BusinessError;
-  if (be.code !== undefined) {
-    return `code=${be.code} message=${be.message}`;
-  }
-  return `message=${be.message}`;
 }
 
 /**
@@ -101,7 +93,7 @@ export class DictDb {
   /** getRdbStore 耗时 */
   openMs: number = -1;
   /** 本轮落盘方式：copy（首次拷贝）/ reuse（目标已存在直接用） */
-  provisionMode: string = '';
+  provisionMode: ProvisionMode = '';
   /** PRAGMA user_version 实测值 */
   userVersion: number = -1;
   /** meta 表内容（版本校验用，自检页展示） */
@@ -136,7 +128,7 @@ export class DictDb {
   }
 
   /**
-   * 最小只读查询入口（供后续 DictRepository 使用，本轮不实现 Repository）。
+   * 最小只读查询入口（供 DictRepository 与自检页使用）。
    * 结果集由调用方负责 close。
    */
   async query(sql: string, bindArgs?: Array<relationalStore.ValueType>): Promise<relationalStore.ResultSet> {
@@ -185,10 +177,9 @@ export class DictDb {
       this.setState(DictDbState.READY);
       logInfo(`db_ready user_version=${this.userVersion} meta_rows=${this.metaRows.length}`);
     } catch (firstErr) {
-      const reason = describeErr(firstErr);
+      const reason = formatError(firstErr);
       this.lastError = reason;
       logError(`db_prepare_failed ${reason}`);
-      // —— 自愈：至多一次 ——
       // Linux 语义下（见 teardown 注释）此时清文件对另一进程的已打开句柄是安全的。
       logInfo(`db_selfheal_begin reason=${reason}`);
       try {
@@ -198,7 +189,7 @@ export class DictDb {
         logInfo(`db_selfheal_ok`);
         logInfo(`db_ready user_version=${this.userVersion} meta_rows=${this.metaRows.length}`);
       } catch (secondErr) {
-        const reason2 = describeErr(secondErr);
+        const reason2 = formatError(secondErr);
         this.lastError = reason2;
         // 自愈后仍失败：关掉可能已打开的只读句柄，避免停在 FAILED 时句柄泄漏
         const stale = this.store;
@@ -207,7 +198,7 @@ export class DictDb {
           try {
             await stale.close();
           } catch (e) {
-            // 忽略
+            logError(`db_stale_close_failed ${formatError(e)}`);
           }
         }
         this.setState(DictDbState.FAILED);
@@ -216,12 +207,10 @@ export class DictDb {
     }
   }
 
-  /** 创建落盘目录（databaseDir/rdb，已存在时忽略） */
+  /** 创建落盘目录（databaseDir/rdb） */
   private ensureDir(dir: string): void {
-    try {
+    if (!fs.accessSync(dir)) {
       fs.mkdirSync(dir, true);
-    } catch (e) {
-      // 目录已存在等场景忽略，后续步骤会兜底报错
     }
     this.dbDir = dir;
     this.dbFilePath = dir + '/' + DB_NAME;
@@ -326,7 +315,7 @@ export class DictDb {
       try {
         await store.close();
       } catch (e) {
-        // 忽略
+        logError(`db_teardown_close_failed ${formatError(e)}`);
       }
     }
     // 2. 走框架删除（连带清掉 -wal/-shm 等框架管理的旁文件）
@@ -343,7 +332,7 @@ export class DictDb {
         logInfo(`db_selfheal unlink target=${this.dbFilePath}`);
       }
     } catch (e) {
-      // 删不掉则下一轮长度校验会再次失败并停在 FAILED（符合"至多一次自愈"约束）
+      logError(`db_selfheal_unlink_target_failed ${formatError(e)}`);
     }
     // 4. 清掉自己的临时文件（按 pid 命名，只可能属于本进程）
     try {
@@ -353,7 +342,7 @@ export class DictDb {
         logInfo(`db_selfheal unlink tmp=${tmp}`);
       }
     } catch (e) {
-      // 忽略
+      logError(`db_selfheal_unlink_tmp_failed ${formatError(e)}`);
     }
   }
 
@@ -365,20 +354,26 @@ export class DictDb {
     }
     try {
       const rs = await store.querySql('PRAGMA user_version');
-      let v = -1;
-      if (rs.goToFirstRow()) {
-        v = rs.getLong(0);
+      try {
+        let v = -1;
+        if (rs.goToFirstRow()) {
+          v = rs.getLong(0);
+        }
+        return v;
+      } finally {
+        rs.close();
       }
-      rs.close();
-      return v;
-    } catch (e) {
+    } catch (_pragmaErr) {
       const rs = await store.querySql('SELECT user_version FROM pragma_user_version');
-      let v = -1;
-      if (rs.goToFirstRow()) {
-        v = rs.getLong(0);
+      try {
+        let v = -1;
+        if (rs.goToFirstRow()) {
+          v = rs.getLong(0);
+        }
+        return v;
+      } finally {
+        rs.close();
       }
-      rs.close();
-      return v;
     }
   }
 
@@ -392,7 +387,7 @@ export class DictDb {
     const rows: MetaRow[] = [];
     try {
       while (rs.goToNextRow()) {
-        const row: MetaRow = { key: rs.getString(0), value: rs.getString(rs.getColumnIndex('value')) };
+        const row: MetaRow = { key: rs.getString(0), value: rs.getString(1) };
         rows.push(row);
       }
     } finally {
@@ -407,7 +402,6 @@ export class DictDb {
    * 对方正在增长的 tmp（mtime 太新）不能碰。d.ts：fs.Stat.mtime 单位为秒。
    */
   private cleanupTmpFiles(dir: string): void {
-    const MIN_AGE_MS = 60 * 1000;
     try {
       const names = fs.listFileSync(dir);
       const prefix = DB_NAME + '.';
@@ -418,18 +412,18 @@ export class DictDb {
         try {
           const st = fs.statSync(dir + '/' + n);
           const ageMs = Date.now() - st.mtime * 1000;
-          if (ageMs >= MIN_AGE_MS) {
+          if (ageMs >= STALE_TMP_MIN_AGE_MS) {
             fs.unlinkSync(dir + '/' + n);
             logInfo(`cleanup_tmp ${n} age_s=${Math.floor(ageMs / 1000)}`);
           } else {
             logInfo(`cleanup_tmp skip ${n} age_s=${Math.floor(ageMs / 1000)}（可能正被另一进程写入，保留）`);
           }
         } catch (e) {
-          // 单个清理失败不影响主流程
+          logError(`cleanup_tmp_item_failed name=${n} ${formatError(e)}`);
         }
       }
     } catch (e) {
-      // 目录尚不存在时忽略
+      logError(`cleanup_tmp_list_failed dir=${dir} ${formatError(e)}`);
     }
   }
 }

@@ -12,13 +12,17 @@
 逐用例深比对（键顺序无关，数组顺序有关）。全部一致退出码 0，否则 1。
 只依赖 Python 3 标准库；hilog 文件是设备导出的普通文本。
 """
+import argparse
 import base64
 import json
+from pathlib import Path
 import re
 import sys
 
-sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-import oracle_query as oq  # noqa: E402
+SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+import oracle_query as oq  # noqa: E402 -- 脚本可从任意工作目录通过 python3 -I 直接调用
 
 BEGIN_RE = re.compile(r"repo_dump_begin\s+(\S+)\s+(\d+)")
 CHUNK_RE = re.compile(r"repo_dump_chunk\s+(\S+)\s+(\d+)\s+(\S+)")
@@ -84,15 +88,18 @@ def diff(path, exp, act, out):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    max_show = 20
-    for a in sys.argv[1:]:
-        if a.startswith("--max="):
-            max_show = int(a.split("=", 1)[1])
-    if len(args) != 3:
-        print(__doc__, file=sys.stderr)
-        return 2
-    db_path, cases_path, hilog_path = args
+    parser = argparse.ArgumentParser(description="比对设备端查询层输出与 oracle_query.py 参照实现")
+    parser.add_argument("db_path", help="ecdict.db 路径")
+    parser.add_argument("cases_path", help="dump_cases.json 路径")
+    parser.add_argument("hilog_path", help="设备导出的 hilog 文本路径")
+    parser.add_argument("--max", type=int, default=20, dest="max_show", help="最多展示的缺失项条数")
+    parsed = parser.parse_args()
+    db_path, cases_path, hilog_path, max_show = (
+        parsed.db_path,
+        parsed.cases_path,
+        parsed.hilog_path,
+        parsed.max_show,
+    )
     oracle = oq.Oracle(db_path)
     cases = oq.load_cases(cases_path)
     results, broken, unfinished = parse_hilog(hilog_path)

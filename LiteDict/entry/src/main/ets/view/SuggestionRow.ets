@@ -4,7 +4,10 @@
  * 纯展示组件：不依赖导航容器（详情页、分享页以后复用），点击经 @Event 上抛。
  * 数值全部来自 DESIGN §2 / §4.2 / §4.3，不引用 sys.float 字号资源。
  */
-import { wrapPhonetic } from '../text/DictParse';
+import { squashSpaces, wrapPhonetic } from '../text/DictParse';
+
+/** 判定列表行滑动取消按压态的位移阈值（vp） */
+const PRESS_CANCEL_MOVE_VP = 6;
 
 @ComponentV2
 export struct SuggestionRow {
@@ -22,6 +25,10 @@ export struct SuggestionRow {
   @Local private pressed: boolean = false;
   private downX: number = 0;
   private downY: number = 0;
+  /** 显示层压缩连续空白，避免各页面重复调用或遗漏 */
+  @Computed private get displayGloss(): string {
+    return squashSpaces(this.gloss);
+  }
 
   /** 按下高亮、抬起/取消/明显位移（滚动）立即熄灭 */
   private onRowTouch(e: TouchEvent): void {
@@ -32,7 +39,8 @@ export struct SuggestionRow {
       this.pressed = true;
     } else if (e.type === TouchType.Move) {
       const t = e.touches.length > 0 ? e.touches[0] : null;
-      if (t !== null && (Math.abs(t.x - this.downX) > 6 || Math.abs(t.y - this.downY) > 6)) {
+      if (t !== null && (Math.abs(t.x - this.downX) > PRESS_CANCEL_MOVE_VP
+        || Math.abs(t.y - this.downY) > PRESS_CANCEL_MOVE_VP)) {
         this.pressed = false;
       }
     } else {
@@ -67,8 +75,8 @@ export struct SuggestionRow {
         .justifyContent(FlexAlign.SpaceBetween)
         .alignItems(VerticalAlign.Center)
 
-        if (this.gloss !== '') {
-          Text(this.gloss)
+        if (this.displayGloss !== '') {
+          Text(this.displayGloss)
             .fontSize(14)
             .lineHeight(19)
             .fontWeight(FontWeight.Regular)
@@ -84,7 +92,7 @@ export struct SuggestionRow {
       .justifyContent(FlexAlign.Center)
       .alignItems(HorizontalAlign.Start)
       // 无障碍：整行朗读「词目，释义」（无释义时只读词目）
-      .accessibilityText(this.gloss !== '' ? `${this.word}，${this.gloss}` : this.word)
+      .accessibilityText(this.displayGloss !== '' ? `${this.word}，${this.displayGloss}` : this.word)
       .backgroundColor(this.pressed ? $r('sys.color.interactive_pressed') : Color.Transparent)
       .onTouch((e: TouchEvent) => this.onRowTouch(e))
       .onClick(() => this.onTap())
@@ -96,7 +104,7 @@ export struct SuggestionRow {
       }
     }
     .width('100%')
-}
+  }
 }
 
 /**
@@ -124,7 +132,8 @@ export struct GlossTermRow {
       this.pressed = true;
     } else if (e.type === TouchType.Move) {
       const t = e.touches.length > 0 ? e.touches[0] : null;
-      if (t !== null && (Math.abs(t.x - this.downX) > 6 || Math.abs(t.y - this.downY) > 6)) {
+      if (t !== null && (Math.abs(t.x - this.downX) > PRESS_CANCEL_MOVE_VP
+        || Math.abs(t.y - this.downY) > PRESS_CANCEL_MOVE_VP)) {
         this.pressed = false;
       }
     } else {
@@ -165,5 +174,5 @@ export struct GlossTermRow {
       }
     }
     .width('100%')
-}
+  }
 }

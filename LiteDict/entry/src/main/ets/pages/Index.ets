@@ -24,7 +24,7 @@
  * 行点击进详情（T4b）：置顶行 / 联想行 / 中文候选英文行 → pushPathByName('WordDetail', word)；
  * 置顶行与键盘搜索键的精确命中分支都打开 pinnedWord(r)（词形回退时是输入的变化形本身，
  * 详情页重新 lookup 才能得到 formOf 提示条；resolveSubmit 不再用 r.exact.word）。
- * navDestination builder 注册 GlossWords（@Local glossTerm）与 WordDetail（builder 第二参数=路由参数）。
+ * navDestination builder 注册 GlossWords 与 WordDetail，均从第二参数读取路由参数。
  *
  * 调试入口：EntryAbility --ps debugPage home|card|share|query|repo、--ps homeInput <文本>
  * （经 AppStorage 键 debug.homeInput 传入，预填并直接搜索，不抢焦点）、--ps detailWord <word>
@@ -45,10 +45,19 @@ import { DictDb } from '../store/DictDb';
 import { DictRepository } from '../store/DictRepository';
 import { DictDbState, HomeResult, Suggestion } from '../model/DictTypes';
 import { normalizeInput } from '../text/DictText';
-import { fallbackGloss, squashSpaces } from '../text/DictParse';
-import { logInfo, logError } from '../common/Logger';
+import { fallbackGloss } from '../text/DictParse';
+import { formatError, logInfo, logError } from '../common/Logger';
+import {
+  AutoTypeProbe, DEBUG_KEY_AUTO_DETAIL, DEBUG_KEY_AUTO_TYPE,
+  DEBUG_KEY_DETAIL_WORD, DEBUG_KEY_HOME_INPUT, DEBUG_KEY_OPEN_ABOUT,
+  runAutoDetailLoop, runAutoTypeLoop
+} from '../common/DebugConfig';
 import { GlossTermRow, SuggestionRow } from '../view/SuggestionRow';
 import { AboutSheet, aboutSheetOptions } from '../view/AboutSheet';
+import {
+  dbFailedView, dbPreparingView, FOG_BLUR_RADIUS, FOG_MASK_EXTRA_VP,
+  HINT_TOP_MARGIN, LIST_BOTTOM_SPACER_VP
+} from '../view/PageChrome';
 import { GlossWords } from './GlossWords';
 import { WordDetail } from './WordDetail';
 import BuildProfile from 'BuildProfile';
@@ -62,91 +71,11 @@ const DOCK_INSET_TOP = 8;
 /** HdsNavigation MINI 标题栏内容区高度（vp；标题栏总高 = 状态栏 + 该值） */
 const TITLE_BAR_VP = 56;
 
-/** 标题栏渐变模糊蒙层向下延伸的额外高度（vp）：越大羽化过渡越长、空间渐变越明显 */
-const FOG_MASK_EXTRA_VP = 40;
-
-/** 标题栏渐变模糊半径（取值范围 0–128）：越大雾越浓 */
-const FOG_BLUR_RADIUS = 60;
-
 /** hero 态搜索框中心相对屏高的比例（DESIGN §5.1：黄金比例） */
 const GOLDEN_RATIO = 0.618;
 
-/** 提示块与锚点（悬浮玻璃条下沿 / hero 搜索框下沿）的间距（DESIGN §4.6） */
-const HINT_GAP = 64;
-
 /** 状态栏高度兜底值（vp；aboutToAppear 里 getLastWindow 异步校正，悬浮层首次使用时早已就位） */
 const FALLBACK_STATUS_BAR_VP = 39;
-
-/**
- * --ps autoDetail 自动循环的词表（200 个常见词，硬编码）：覆盖 2–3 字母短词、超长词、
- * 规则与不规则变化形、连字符 / 撇号短语；不含中文。超出 n 时循环取用。
- */
-const AUTO_DETAIL_WORDS: string[] = [
-  'ran', 'run', 'walking', 'walked',
-  'studies', 'studied', 'children', 'child',
-  'happier', 'happy', 'best', 'better',
-  'went', 'mice', 'mouse', 'feet',
-  'geese', 'goose', 'worse', 'taken',
-  'gone', 'written', 'wrote', 'sang',
-  'sung', 'eat', 'ate', 'eaten',
-  'buy', 'bought', 'teach', 'taught',
-  'think', 'thought', 'bring', 'brought',
-  'catch', 'caught', 'build', 'built',
-  'go', 'in', 'on', 'at',
-  'up', 'us', 'we', 'he',
-  'it', 'me', 'no', 'so',
-  'do', 'if', 'by', 'my',
-  'of', 'or', 'an', 'as',
-  'be', 'am', 'ax', 'hi',
-  'who', 'why', 'how', 'all',
-  'any', 'new', 'now', 'old',
-  'out', 'well-known', "don't", 'hello-world',
-  'mother-in-law', 'self-control', 'paradigm', 'paradigmatic',
-  'antidisestablishmentarianism', 'serendipity', 'watermelon', 'brotherhood',
-  'friendship', 'leadership', 'partnership', 'unbelievable',
-  'extraordinary', 'time', 'person', 'year',
-  'way', 'day', 'thing', 'man',
-  'world', 'life', 'hand', 'part',
-  'eye', 'woman', 'place', 'work',
-  'week', 'case', 'point', 'government',
-  'company', 'number', 'group', 'problem',
-  'fact', 'water', 'room', 'mother',
-  'area', 'money', 'story', 'month',
-  'right', 'study', 'book', 'word',
-  'business', 'issue', 'kind', 'head',
-  'house', 'service', 'friend', 'father',
-  'power', 'hour', 'game', 'line',
-  'end', 'member', 'law', 'car',
-  'city', 'community', 'name', 'team',
-  'minute', 'idea', 'kid', 'body',
-  'information', 'question', 'school', 'state',
-  'family', 'student', 'country', 'people',
-  'example', 'night', 'war', 'history',
-  'result', 'change', 'morning', 'reason',
-  'research', 'moment', 'air', 'teacher',
-  'force', 'education', 'foot', 'boy',
-  'age', 'policy', 'process', 'music',
-  'market', 'sense', 'nation', 'plan',
-  'college', 'interest', 'death', 'experience',
-  'effect', 'class', 'control', 'care',
-  'field', 'development', 'role', 'effort',
-  'rate', 'heart', 'drug', 'show',
-  'leader', 'light', 'voice', 'wife'
-];
-
-/** --ps autoType 模拟逐字输入的序列（手册 §12 S05 同款前缀） */
-const AUTO_TYPE_SEQUENCES: string[][] = [
-  ['p', 'pa', 'par', 'para', 'parad'],
-  ['co', 'com', 'comp'],
-  ['a', 'ab', 'aba']
-];
-
-/** autoType 渲染探针（arkts 禁止匿名对象字面量类型，显式声明） */
-interface AutoTypeProbe {
-  input: string;
-  t0: number;
-  resolve: () => void;
-}
 
 @ComponentV2
 @Entry
@@ -185,14 +114,12 @@ struct Index {
   }
   /** 提示块上边距：docked 挂在雾幕下沿，hero 挂在搜索框下沿（跟随搜索框移动） */
   @Computed private get hintTop(): number {
-    return (this.docked ? this.fogBottom : this.heroY + 40) + HINT_GAP;
+    return (this.docked ? this.fogBottom : this.heroY + 40) + HINT_TOP_MARGIN;
   }
   /** 词库状态（订阅 DictDb） */
   @Local dbState: DictDbState = DictDb.getInstance().getState();
   /** 最近一次 searchHome 结果；null = 无结果可显示（空输入或尚未返回） */
   @Local result: HomeResult | null = null;
-  /** 待进入中文候选页的中文词（navDestination builder 读取） */
-  @Local glossTerm: string = '';
   /** "关于"半模态可见性（入口：hero 字标；内容见 view/AboutSheet） */
   @Local aboutVisible: boolean = false;
   /** 词库未就绪时暂存的待搜词（READY 后执行） */
@@ -225,48 +152,40 @@ struct Index {
       const area = w.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
       this.statusBarH = this.getUIContext().px2vp(area.topRect.height);
     }).catch((err: BusinessError) => {
-      logError(`home_last_window_failed code=${err.code} message=${err.message}`);
+      logError(`home_last_window_failed ${formatError(err)}`);
     });
-    // 调试预填：EntryAbility 读 --ps homeInput 后写入 AppStorage，这里取出并直接搜索（不抢焦点）。
-    // boxText 在挂载时经 value 施加进搜索框并触发 onChange（走真实管线）；pendingSearch 兜底，
-    // 防止程序化 value 不触发 onChange 时预填不搜索
-    const prefill = AppStorage.get<string>('debug.homeInput') ?? '';
-    if (prefill !== '') {
-      AppStorage.setOrCreate<string>('debug.homeInput', '');
-      this.boxText = prefill;
-      this.input = prefill;
-      this.pendingSearch = prefill;
-    }
-    // 调试预填：--ps detailWord <word> 冷启动后直接压栈详情页
-    const detailWord = AppStorage.get<string>('debug.detailWord') ?? '';
-    if (detailWord !== '') {
-      AppStorage.setOrCreate<string>('debug.detailWord', '');
-      this.pendingDetailWord = detailWord;
-    }
-    // 调试预填：--ps openAbout 1 冷启动直接展开"关于"半模态（验收/截图用，读后清空）。
-    // 与 --ps detailWord 同给时不在首页消费，留给压栈的详情页（保持"详情页直开关于"的原口径）
-    if (BuildProfile.DEBUG && AppStorage.get<string>('debug.openAbout') === '1'
-      && this.pendingDetailWord === '') {
-      AppStorage.setOrCreate<string>('debug.openAbout', '');
-      this.aboutVisible = true;
-    }
-    // 调试预填：--ps autoDetail n / --ps autoType 1（autoDetail 键不清——WordDetail 计数器要靠它判断开关）
-    const autoDetailN = AppStorage.get<number>('debug.autoDetail') ?? 0;
-    if (autoDetailN > 0) {
-      this.pendingAutoDetail = autoDetailN;
-    }
-    if (AppStorage.get<string>('debug.autoType') === '1') {
-      this.pendingAutoType = true;
+    if (BuildProfile.DEBUG) {
+      // 调试预填：boxText 经 value 施加进搜索框触发 onChange；pendingSearch 兜底防程序化 value 未触发
+      const prefill = AppStorage.get<string>(DEBUG_KEY_HOME_INPUT) ?? '';
+      if (prefill !== '') {
+        AppStorage.setOrCreate<string>(DEBUG_KEY_HOME_INPUT, '');
+        this.boxText = prefill;
+        this.input = prefill;
+        this.pendingSearch = prefill;
+      }
+      const detailWord = AppStorage.get<string>(DEBUG_KEY_DETAIL_WORD) ?? '';
+      if (detailWord !== '') {
+        AppStorage.setOrCreate<string>(DEBUG_KEY_DETAIL_WORD, '');
+        this.pendingDetailWord = detailWord;
+      }
+      // 与 --ps detailWord 同给时不在首页消费，留给压栈的详情页
+      if (AppStorage.get<string>(DEBUG_KEY_OPEN_ABOUT) === '1' && this.pendingDetailWord === '') {
+        AppStorage.setOrCreate<string>(DEBUG_KEY_OPEN_ABOUT, '');
+        this.aboutVisible = true;
+      }
+      // autoDetail 键不清——WordDetail 计数器靠它判断开关
+      const autoDetailN = AppStorage.get<number>(DEBUG_KEY_AUTO_DETAIL) ?? 0;
+      if (autoDetailN > 0) {
+        this.pendingAutoDetail = autoDetailN;
+      }
+      if (AppStorage.get<string>(DEBUG_KEY_AUTO_TYPE) === '1') {
+        this.pendingAutoType = true;
+      }
     }
     this.dbListener = (state: DictDbState) => {
       this.dbState = state;
-      if (state === DictDbState.READY && this.pendingSearch !== '') {
-        const q = this.pendingSearch;
-        this.pendingSearch = '';
-        this.seq += 1;
-        this.runSearch(q, this.seq, Date.now());
-      }
       if (state === DictDbState.READY) {
+        this.flushPendingSearch();
         this.maybeStartAutoTasks();
       }
     };
@@ -283,19 +202,24 @@ struct Index {
     const ctx = this.getUIContext().getHostContext() as common.Context;
     DictDb.getInstance().ensureReady(ctx).then(() => {
       // 已就绪且带着预填输入冷启动（READY 早于订阅的场合）
-      if (DictDb.getInstance().getState() === DictDbState.READY && this.pendingSearch !== '') {
-        const q = this.pendingSearch;
-        this.pendingSearch = '';
-        this.seq += 1;
-        this.runSearch(q, this.seq, Date.now());
+      if (DictDb.getInstance().getState() === DictDbState.READY) {
+        this.flushPendingSearch();
       }
       this.maybeStartAutoTasks();
     }).catch((err: BusinessError) => {
-      logError(`home_ensure_ready_error code=${err.code} message=${err.message}`);
+      logError(`home_ensure_ready_error ${formatError(err)}`);
     });
   }
 
-  // ===== 调试自动化（仅 debug 参数触发；手册 §12 S14 / S16 取数用）=====
+  private flushPendingSearch(): void {
+    if (this.pendingSearch === '') {
+      return;
+    }
+    const query = this.pendingSearch;
+    this.pendingSearch = '';
+    this.seq += 1;
+    this.runSearch(query, this.seq, Date.now());
+  }
 
   /** 词库就绪且有待跑的自动任务时启动一次（先 autoDetail 后 autoType；留 400ms 给 Navigation 挂载） */
   private maybeStartAutoTasks(): void {
@@ -316,82 +240,21 @@ struct Index {
 
   private async runAutoTasks(): Promise<void> {
     if (this.pendingAutoDetail > 0) {
-      await this.runAutoDetail(this.pendingAutoDetail);
+      await runAutoDetailLoop(this.pathStack, this.pendingAutoDetail);
     }
     if (this.pendingAutoType) {
-      await this.runAutoType();
+      await runAutoTypeLoop((prefix: string): Promise<void> => this.autoTypeStep(prefix));
     }
-  }
-
-  private delayMs(ms: number): Promise<void> {
-    return new Promise<void>((resolve: () => void) => {
-      setTimeout(resolve, ms);
-    });
-  }
-
-  /** 轮询 debug.detailReadyCount 增长（WordDetail 在 detail_ready 打点处 +1），超时返回 false */
-  private waitDetailReady(prev: number, timeoutMs: number): Promise<boolean> {
-    return new Promise<boolean>((resolve: (ok: boolean) => void) => {
-      const deadline = Date.now() + timeoutMs;
-      const tick = (): void => {
-        const c = AppStorage.get<number>('debug.detailReadyCount') ?? 0;
-        if (c > prev) {
-          resolve(true);
-          return;
-        }
-        if (Date.now() > deadline) {
-          resolve(false);
-          return;
-        }
-        setTimeout(tick, 20);
-      };
-      tick();
-    });
-  }
-
-  /** --ps autoDetail n：压栈详情 → 等 detail_ready 计数器 +1 → 弹栈，循环 n 次 */
-  private async runAutoDetail(n: number): Promise<void> {
-    logInfo(`auto_detail_begin n=${n}`);
-    let timeout = 0;
-    for (let i = 0; i < n; i++) {
-      const w = AUTO_DETAIL_WORDS[i % AUTO_DETAIL_WORDS.length];
-      const prev = AppStorage.get<number>('debug.detailReadyCount') ?? 0;
-      this.pathStack.pushPathByName('WordDetail', w);
-      const ok = await this.waitDetailReady(prev, 5000);
-      if (!ok) {
-        timeout++;
-        logInfo(`auto_detail_timeout i=${i + 1} word=${w}`);
-      }
-      this.pathStack.pop(false);
-      await this.delayMs(30);
-    }
-    logInfo(`auto_detail_end done=${n} timeout=${timeout}`);
   }
 
   /** autoType 单步：挂上探针后走 onInputChanged 真实管线（seq → 防抖 60 → runSearch → 探针收尾）。
    *  boxText 同步让搜索框显示当前前缀（value 重施加会照旧触发一次 onChange 回环，与旧行为一致）。 */
   private autoTypeStep(prefix: string): Promise<void> {
     return new Promise<void>((resolve: () => void) => {
-      this.renderProbe = { input: prefix, t0: 0, resolve: (): void => resolve() };
+      this.renderProbe = { input: prefix, resolve: (): void => resolve() };
       this.boxText = prefix;
       this.onInputChanged(prefix);
     });
-  }
-
-  /** --ps autoType 1：3 轮 × 3 组前缀序列，步间 240ms、轮间 800ms（给 SP_daemon 采样留窗口） */
-  private async runAutoType(): Promise<void> {
-    logInfo(`auto_type_begin rounds=3 groups=${AUTO_TYPE_SEQUENCES.length}`);
-    for (let round = 0; round < 3; round++) {
-      for (const seq of AUTO_TYPE_SEQUENCES) {
-        for (const prefix of seq) {
-          await this.autoTypeStep(prefix);
-          await this.delayMs(240);
-        }
-      }
-      logInfo(`auto_type_round_done round=${round + 1}`);
-      await this.delayMs(800);
-    }
-    logInfo(`auto_type_end`);
   }
 
   aboutToDisappear(): void {
@@ -467,7 +330,7 @@ struct Index {
         this.renderProbe = null;
         probe.resolve();
       }
-      logError(`home_search_failed code=${err.code} message=${err.message}`);
+      logError(`home_search_failed ${formatError(err)}`);
     });
   }
 
@@ -480,6 +343,7 @@ struct Index {
    */
   private onSubmitAction(v: string): void {
     this.getUIContext().getFocusController().clearFocus();
+    this.clearDebounce();
     const submitted = normalizeInput(v);
     const r = this.result;
     if (submitted !== '' && (r === null || submitted !== r.input)) {
@@ -495,7 +359,7 @@ struct Index {
         logInfo(`home_search_ms kind=search ms=${Date.now() - t0}`);
         this.resolveSubmit(fresh);
       }).catch((err: BusinessError) => {
-        logError(`home_search_failed code=${err.code} message=${err.message}`);
+        logError(`home_search_failed ${formatError(err)}`);
       });
       return;
     }
@@ -535,7 +399,6 @@ struct Index {
   private openZhTerm(term: string): void {
     this.getUIContext().getFocusController().clearFocus();
     this.navBarVisible = false;
-    this.glossTerm = term;
     this.pathStack.pushPathByName('GlossWords', term);
   }
 
@@ -543,11 +406,9 @@ struct Index {
   private retryDb(): void {
     const ctx = this.getUIContext().getHostContext() as common.Context;
     DictDb.getInstance().ensureReady(ctx).catch((err: BusinessError) => {
-      logError(`home_retry_ready_error code=${err.code} message=${err.message}`);
+      logError(`home_retry_ready_error ${formatError(err)}`);
     });
   }
-
-  // ===== 置顶行显示规则（DESIGN §5.1）=====
 
   /** 置顶行词目与输入（归一化，不分大小写）不同 → 词形表回退写法 */
   private pinnedIsFallback(r: HomeResult): boolean {
@@ -576,7 +437,22 @@ struct Index {
     return fallbackGloss(r.exactFormOf);
   }
 
-  // ===== 渲染 =====
+  private currentPinnedWord(): string {
+    return this.result !== null ? this.pinnedWord(this.result) : '';
+  }
+
+  private hasMoreSuggestions(idx: number): boolean {
+    return this.result !== null && idx < this.result.suggestions.length - 1;
+  }
+
+  private hasMoreGlossWords(idx: number): boolean {
+    return this.result !== null
+      && (idx < this.result.glossWords.length - 1 || this.result.prefixTerms.length > 0);
+  }
+
+  private hasMorePrefixTerms(idx: number): boolean {
+    return this.result !== null && idx < this.result.prefixTerms.length - 1;
+  }
 
   /** 输入归一化后为空 → 空输入态 */
   private isInputEmpty(): boolean {
@@ -657,11 +533,11 @@ struct Index {
     AboutSheet()
   }
 
-  /** navDestination builder：注册中文候选页（@Local glossTerm）与词条详情页（第二参数=路由参数，词目字符串） */
+  /** navDestination builder：注册中文候选页与词条详情页（第二参数均为路由字符串参数） */
   @Builder
   navDestinations(name: string, param: Object) {
     if (name === 'GlossWords') {
-      GlossWords({ term: this.glossTerm, pathStack: this.pathStack })
+      GlossWords({ term: param as string, pathStack: this.pathStack })
     } else if (name === 'WordDetail') {
       WordDetail({ word: param as string, pathStack: this.pathStack })
     }
@@ -693,51 +569,7 @@ struct Index {
     .animation({ curve: curves.springMotion() })
   }
 
-  /** 词库准备中：LoadingProgress 20 → 8 → 文案 14/20 二级色，顶部对齐、上边距 64（DESIGN §4.6） */
-  @Builder
-  preparingState() {
-    Column() {
-      Row() {
-        LoadingProgress()
-          .width(20)
-          .height(20)
-          .color($r('sys.color.font_secondary'))
-        Text($r('app.string.home_db_preparing'))
-          .fontSize(14)
-          .lineHeight(20)
-          .fontColor($r('sys.color.font_secondary'))
-          .margin({ left: 8 })
-      }
-      .alignItems(VerticalAlign.Center)
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Center)
-    .margin({ top: this.hintTop })
-    .animation({ curve: curves.springMotion() })
-  }
-
-  /** 词库加载失败：文案 + 重试按钮，样式照准备中（主控补充状态） */
-  @Builder
-  failedState() {
-    Column() {
-      Text($r('app.string.home_db_failed'))
-        .fontSize(14)
-        .lineHeight(20)
-        .fontColor($r('sys.color.font_secondary'))
-      Button($r('app.string.home_retry'))
-        .height(40)
-        .constraintSize({ minWidth: 96 })
-        .margin({ top: 12 })
-        .onClick(() => this.retryDb())
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Center)
-    .margin({ top: this.hintTop })
-    .animation({ curve: curves.springMotion() })
-  }
-
-  /** 英文模式行：置顶精确命中（如有）+ 联想，总行数 ≤ 12（DESIGN §5.1）；
-   *  gloss 只在渲染前 squashSpaces 压连续空白（显示层，不改查询输出）。
+  /** 英文模式行：置顶精确命中（如有）+ 联想，总行数 ≤ 12（DESIGN §5.1）。
    *  注意：不能把 this.result 作为参数传入——@Builder 按值传参拿到的是快照引用，
    *  this.result 换新对象时内部仍渲染旧对象（列表停在第一次搜索结果，2026-12-05 真机实测，
    *  与 notFoundState 同根源）；直接读 this.result，null 防护见首行 if。 */
@@ -749,9 +581,9 @@ struct Index {
           SuggestionRow({
             word: this.pinnedWord(this.result),
             phonetic: this.pinnedPhonetic(this.result),
-            gloss: squashSpaces(this.pinnedGloss(this.result)),
+            gloss: this.pinnedGloss(this.result),
             showDivider: this.result.suggestions.length > 0,
-            onTap: (): void => this.openEnWord(this.pinnedWord(this.result!))
+            onTap: (): void => this.openEnWord(this.currentPinnedWord())
           })
         }
       }
@@ -760,8 +592,8 @@ struct Index {
           SuggestionRow({
             word: s.word,
             phonetic: s.phonetic,
-            gloss: squashSpaces(s.gloss),
-            showDivider: idx < this.result!.suggestions.length - 1,
+            gloss: s.gloss,
+            showDivider: this.hasMoreSuggestions(idx),
             onTap: (): void => this.openEnWord(s.word)
           })
         }
@@ -779,8 +611,8 @@ struct Index {
           SuggestionRow({
             word: s.word,
             phonetic: s.phonetic,
-            gloss: squashSpaces(s.gloss),
-            showDivider: idx < this.result!.glossWords.length - 1 || this.result!.prefixTerms.length > 0,
+            gloss: s.gloss,
+            showDivider: this.hasMoreGlossWords(idx),
             onTap: (): void => this.openEnWord(s.word)
           })
         }
@@ -799,7 +631,7 @@ struct Index {
           ListItem() {
             GlossTermRow({
               term: t,
-              showDivider: idx < this.result!.prefixTerms.length - 1,
+              showDivider: this.hasMorePrefixTerms(idx),
               onTap: (): void => this.openZhTerm(t)
             })
           }
@@ -818,11 +650,20 @@ struct Index {
     Stack() {
       HdsNavigation(this.pathStack) {
         Stack() {
-          // ===== 内容层：提示块跟随搜索框锚点；结果列表全屏滚动（行从标题栏下穿过被雾化） =====
           if (this.isDbBusy()) {
-            this.preparingState()
+            Column() {
+              dbPreparingView()
+            }
+            .width('100%')
+            .margin({ top: this.hintTop })
+            .animation({ curve: curves.springMotion() })
           } else if (this.dbState === DictDbState.FAILED) {
-            this.failedState()
+            Column() {
+              dbFailedView((): void => this.retryDb())
+            }
+            .width('100%')
+            .margin({ top: this.hintTop })
+            .animation({ curve: curves.springMotion() })
           } else if (this.isInputEmpty()) {
             if (!this.searchFocused) {
               this.brandHeroBuilder()
@@ -884,7 +725,6 @@ struct Index {
         this.navBarVisible = visible;
       })
 
-      // ===== 悬浮层（在 HdsNavigation 之上，不被标题栏模糊）：搜索胶囊 =====
       this.searchCapsuleBuilder()
     }
     .width('100%')
@@ -918,7 +758,7 @@ struct Index {
         this.zhItems()
       }
       ListItem() {
-        Column().width('100%').height(32)
+        Column().width('100%').height(LIST_BOTTOM_SPACER_VP)
       }
     }
     .width('100%')

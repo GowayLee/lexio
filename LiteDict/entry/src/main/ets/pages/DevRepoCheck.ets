@@ -27,7 +27,8 @@ import { DictRepository } from '../store/DictRepository';
 import { DictDbState, dictStateLabel } from '../model/DictTypes';
 import { DUMP_CASES, DumpCase } from '../common/DevCases';
 import { lookupDumpJson, viewDumpJson, homeDumpJson, resolveDumpJson } from '../common/DumpShape';
-import { logInfo, logError } from '../common/Logger';
+import { formatError, logInfo, logError } from '../common/Logger';
+import { confirmDestructiveAction } from '../common/DebugConfig';
 
 /** 基准次数（lookup / suggest / gloss / prefix / home 各 200，resolve 短句与长文本各 50） */
 const BENCH_N = 200;
@@ -41,8 +42,8 @@ const DUMP_GAP_MS = 30;
  * 每次点按钮输出一批（hilog -r 清空 → 点按钮 → hilog -x 导出，见 tools/README）。
  */
 const DUMP_BATCH_SIZE = 15;
-/** 总批数（223 条 → 15 批） */
-const DUMP_BATCH_TOTAL = Math.ceil(223 / DUMP_BATCH_SIZE);
+/** 总批数（随 DUMP_CASES 长度自动计算） */
+const DUMP_BATCH_TOTAL = Math.ceil(DUMP_CASES.length / DUMP_BATCH_SIZE);
 
 /** lookup ×200 轮换词表（覆盖命中 / 变化形 / 未收录） */
 const BENCH_LOOKUPS: string[] = ['paradigm', 'Protocol', 'well-known', "don't", 'hello-world',
@@ -83,7 +84,9 @@ struct DevRepoCheck {
     const db = DictDb.getInstance();
     this.status = dictStateLabel(db.getState());
     if (this.ctx) {
-      db.ensureReady(this.ctx);
+      db.ensureReady(this.ctx).catch((err: BusinessError) => {
+        logError(`repocheck_ensure_ready_error ${formatError(err)}`);
+      });
     }
   }
 
@@ -102,14 +105,6 @@ struct DevRepoCheck {
   /** 只写页面（对照数据的进度行） */
   private page(line: string): void {
     this.lines.push(line);
-  }
-
-  private errText(e: Object): string {
-    const be = e as BusinessError;
-    if (be.code !== undefined) {
-      return `code=${be.code} message=${be.message}`;
-    }
-    return `message=${be.message}`;
   }
 
   /** 防并发地跑一个动作 */
@@ -218,7 +213,7 @@ struct DevRepoCheck {
       this.check(rg.state === 'LIST' && rg.hits.length === 3,
         "8.5 resolveText('ran went gone') → LIST 且 3 条（gone 不跳原形也算一条）");
     } catch (e) {
-      const msg = this.errText(e as Object);
+      const msg = formatError(e as Object);
       this.out(`repo_gold FAIL 黄金集异常 ${msg}`);
       logError(`repo_gold_exception ${msg}`);
     }
@@ -267,7 +262,7 @@ struct DevRepoCheck {
         await repo.resolveText(BENCH_RESOLVE_LONG, false);
       });
     } catch (e) {
-      const msg = this.errText(e as Object);
+      const msg = formatError(e as Object);
       this.out(`[E] 基准异常 ${msg}`);
       logError(`repo_bench_exception ${msg}`);
     }
@@ -322,7 +317,7 @@ struct DevRepoCheck {
         ok++;
         this.page(`dump ${c.id} ok（${json.length} B → base64）`);
       } catch (e) {
-        const msg = this.errText(e as Object);
+        const msg = formatError(e as Object);
         this.out(`repo_dump_error ${c.id} ${msg}`);
         logError(`repo_dump_exception ${c.id} ${msg}`);
       }
@@ -347,29 +342,6 @@ struct DevRepoCheck {
     this.page('分批计数已重置（下次点「对照数据」从第 1 批开始）');
   }
 
-  /** 破坏性操作确认框（与查询自检页同一套：主按钮「确认执行」、次按钮「取消」默认焦点） */
-  private confirmDestructive(message: string, action: () => void): void {
-    this.getUIContext().showAlertDialog({
-      title: '确认执行破坏性操作？',
-      message: message,
-      primaryButton: {
-        value: '确认执行',
-        fontColor: $r('sys.color.warning'),
-        action: (): void => action()
-      },
-      secondaryButton: {
-        value: '取消',
-        defaultFocus: true,
-        action: (): void => {
-          logInfo('devtest_confirm_cancel');
-        }
-      },
-      cancel: (): void => {
-        logInfo('devtest_confirm_cancel');
-      }
-    });
-  }
-
   /** ⑤ 清除词库落盘数据：删除 ecdict.db（约 80 MB），重启后重新拷贝 = 模拟首次启动（S02）。
    *  Linux unlink 语义：本进程已打开的只读句柄继续有效（本页查询不受影响），下次冷启动 mode=copy。 */
   private clearDbFile(): void {
@@ -389,9 +361,9 @@ struct DevRepoCheck {
         + '请 aa force-stop 后重启验证首启重拷（预期 db_provision_ms mode=copy）。');
       logInfo(`devtest_clear_db path=${path}`);
     } catch (err) {
-      const be = err as BusinessError;
-      this.out(`[E] 删除词库文件失败：code=${be.code} message=${be.message}`);
-      logError(`devtest_clear_db_failed code=${be.code} message=${be.message}`);
+      const reason = formatError(err);
+      this.out(`[E] 删除词库文件失败：${reason}`);
+      logError(`devtest_clear_db_failed ${reason}`);
     }
   }
 
@@ -443,7 +415,7 @@ struct DevRepoCheck {
           .margin({ top: 8 })
           .onClick(() => {
             const path = DictDb.getInstance().dbFilePath;
-            this.confirmDestructive(
+            confirmDestructiveAction(this.getUIContext(),
               `将删除词库落盘文件：${path === '' ? '（路径未知，词库尚未准备过）' : path}`
               + `（约 80 MB）。删除后请 aa force-stop 并重启应用，验证首次启动重拷（mode=copy）。`,
               (): void => this.clearDbFile());

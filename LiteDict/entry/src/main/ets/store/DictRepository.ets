@@ -1,5 +1,5 @@
 /**
- * 查询层单例（手册 §8.1–§8.5，阶段 C）：唯一入口 DictRepository.getInstance()。
+ * 查询层单例（手册 §8.1–§8.5）：唯一入口 DictRepository.getInstance()。
  *
  * 取数只走 DictDb.getInstance().query(sql, bindArgs)；SQL 与手册 §8.2–§8.4 一字不差，
  * 参数一律 ? 绑定；每个 ResultSet 用完立即 close。生产路径不打逐条查询日志
@@ -105,44 +105,48 @@ export class DictRepository {
   private constructor() {
   }
 
-  // ===== 基础查询 =====
-
   /** Q1：精确查一个词条（NOCASE 大小写无关）；未命中返回 null */
   private async q1(word: string): Promise<DictEntry | null> {
     const rs = await DictDb.getInstance().query(Q1_SQL, [word]);
-    let e: DictEntry | null = null;
-    if (rs.goToFirstRow()) {
-      e = readEntry(rs);
+    try {
+      if (rs.goToFirstRow()) {
+        return readEntry(rs);
+      }
+      return null;
+    } finally {
+      rs.close();
     }
-    rs.close();
-    return e;
   }
 
   /** Q5：一个变化形对应的全部 (lemma, kind) 行，按 forms 主键 (form, lemma) 顺序 */
   private async q5(form: string): Promise<FormOf[]> {
     const rs = await DictDb.getInstance().query(Q5_SQL, [form]);
-    const out: FormOf[] = [];
-    while (rs.goToNextRow()) {
-      const f: FormOf = { form: form, lemma: rs.getString(0), kind: rs.getString(1) };
-      out.push(f);
+    try {
+      const out: FormOf[] = [];
+      while (rs.goToNextRow()) {
+        const f: FormOf = { form: form, lemma: rs.getString(0), kind: rs.getString(1) };
+        out.push(f);
+      }
+      return out;
+    } finally {
+      rs.close();
     }
-    rs.close();
-    return out;
   }
 
   /** 8.2 Q2：前缀联想行（prefix 必须已 lower；LIMIT 固定 12，见 Q2_SQL） */
   private async q2Rows(prefixLower: string): Promise<Suggestion[]> {
     const args: Array<relationalStore.ValueType> = [prefixLower, prefixUpperBound(prefixLower)];
     const rs = await DictDb.getInstance().query(Q2_SQL, args);
-    const out: Suggestion[] = [];
-    while (rs.goToNextRow()) {
-      out.push(rowSuggestion(rs.getString(0), rs.getString(1), rs.getString(2), rs.getLong(3)));
+    try {
+      const out: Suggestion[] = [];
+      while (rs.goToNextRow()) {
+        out.push(rowSuggestion(rs.getString(0), rs.getString(1), rs.getString(2), rs.getLong(3)));
+      }
+      return out;
+    } finally {
+      rs.close();
     }
-    rs.close();
-    return out;
   }
-
-  // ===== 8.2 英文精确查询与词形回退 =====
 
   /**
    * 8.2 全流程。归一化原样 Q1（大小写无关）→ 未命中且含 - 换空格再查 → 含空格换 - 再查
@@ -229,15 +233,15 @@ export class DictRepository {
   /** forms (form, lemma) 行的 kind；无行或空串返回 '' */
   private async formsKind(form: string, lemma: string): Promise<string> {
     const rs = await DictDb.getInstance().query(FORM_KIND_SQL, [form, lemma]);
-    let kind = '';
-    if (rs.goToFirstRow()) {
-      kind = rs.getString(0);
+    try {
+      if (rs.goToFirstRow()) {
+        return rs.getString(0);
+      }
+      return '';
+    } finally {
+      rs.close();
     }
-    rs.close();
-    return kind;
   }
-
-  // ===== 展示视图（纯派生）=====
 
   /** 词条详情页数据：释义卡 / 词形 / 标签全部从词条字段派生（§8.7，text/DictParse）；未命中返回 null */
   toEntryView(r: LookupResult): EntryView | null {
@@ -255,8 +259,6 @@ export class DictRepository {
     };
     return v;
   }
-
-  // ===== 8.3 英文联想 =====
 
   /**
    * 8.3 联想（不含精确命中）：Q2 按常见度取 12 行，去掉与精确命中同词的行（不分大小写），
@@ -276,8 +278,6 @@ export class DictRepository {
     return filtered.slice(0, cap).slice(0, limit);
   }
 
-  // ===== 8.4 中文反查 =====
-
   /**
    * 8.4 Q3：输入词与"输入词 + 的"两参数合并（IN (?, ?)），SQL 内统一按词频排（词频优先不用 rank，
    * MIN(CASE) 取同词在两词下最小的正词频），前端不再排序。gloss 只看 translation 第一行。
@@ -285,27 +285,31 @@ export class DictRepository {
   async glossCandidates(term: string, limit: number = GLOSS_LIMIT): Promise<Suggestion[]> {
     const args: Array<relationalStore.ValueType> = [term, term + '的'];
     const rs = await DictDb.getInstance().query(Q3_SQL, args);
-    const out: Suggestion[] = [];
-    while (rs.goToNextRow()) {
-      out.push(rowSuggestion(rs.getString(0), rs.getString(1), rs.getString(2), rs.getLong(3)));
+    try {
+      const out: Suggestion[] = [];
+      while (rs.goToNextRow()) {
+        out.push(rowSuggestion(rs.getString(0), rs.getString(1), rs.getString(2), rs.getLong(3)));
+      }
+      return out.slice(0, limit);
+    } finally {
+      rs.close();
     }
-    rs.close();
-    return out.slice(0, limit);
   }
 
   /** 8.4 Q4：以输入词开头的中文词（DISTINCT 去重；排除输入词自己；短在前） */
   async glossPrefixTerms(term: string, limit: number = PREFIX_LIMIT): Promise<string[]> {
     const args: Array<relationalStore.ValueType> = [term, prefixUpperBound(term), term];
     const rs = await DictDb.getInstance().query(Q4_SQL, args);
-    const out: string[] = [];
-    while (rs.goToNextRow()) {
-      out.push(rs.getString(0));
+    try {
+      const out: string[] = [];
+      while (rs.goToNextRow()) {
+        out.push(rs.getString(0));
+      }
+      return out.slice(0, limit);
+    } finally {
+      rs.close();
     }
-    rs.close();
-    return out.slice(0, limit);
   }
-
-  // ===== 首页 =====
 
   /**
    * 首页搜索（8.1–8.4）。英文：精确命中置顶（Q1 命中显示词条本身，Q5 路径显示原形）+
@@ -354,8 +358,6 @@ export class DictRepository {
     }
     return out;
   }
-
-  // ===== 8.5 分享文本解析 =====
 
   /**
    * 8.5 分享文本解析。isLink = utd 为链接类型（直接 UNSUPPORTED）；
@@ -409,7 +411,7 @@ export class DictRepository {
             const phrase = units.slice(i, i + k).join(' ');
             const r = await this.lookup(phrase);
             if (r.found) {
-              hits.push(this.enHit(phrase, r, null));
+              hits.push(this.enHit(phrase, r));
               i += k;
               done = true;
               break;
@@ -479,33 +481,21 @@ export class DictRepository {
   }
 
   /** 英文命中项：hit/entry/formOf 直接来自 lookup */
-  private enHit(text: string, r: LookupResult, zh: string | null): ShareHit {
-    const entry = r.entry !== null ? r.entry : (r.hit !== null ? r.hit : emptyEntry());
-    const h: ShareHit = { text: text, hit: r.hit, entry: entry, formOf: r.formOf, zhTerm: zh };
+  private enHit(text: string, r: LookupResult): ShareHit {
+    if (r.entry === null) {
+      throw new Error(`lookup found=true but entry is null for "${text}"`);
+    }
+    const h: ShareHit = { text: text, hit: r.hit, entry: r.entry, formOf: r.formOf, zhTerm: null };
     return h;
   }
 
   /** 汉字段命中项：展示 Q3 首位候选的词条（gloss JOIN dict 保证词条存在）；hit 与 formOf 均为空 */
   private async zhHit(text: string, top: Suggestion): Promise<ShareHit> {
-    let e = await this.q1(top.word);
-    if (e === null) {
-      // 理论不可达（Q3 已 JOIN dict）；兜底避免空引用
-      e = emptyEntry();
-      e.word = top.word;
-      e.phonetic = top.phonetic;
-      e.rank = top.rank;
+    const entry = await this.q1(top.word);
+    if (entry === null) {
+      throw new Error(`gloss JOIN dict returned "${top.word}" missing from dict`);
     }
-    const h: ShareHit = { text: text, hit: null, entry: e, formOf: null, zhTerm: text };
+    const h: ShareHit = { text: text, hit: null, entry: entry, formOf: null, zhTerm: text };
     return h;
   }
-}
-
-// ===== 空词条兜底（仅在数据异常时出现，正常路径不可达）=====
-
-function emptyEntry(): DictEntry {
-  const e: DictEntry = {
-    word: '', phonetic: '', definition: '', translation: '', exchange: '',
-    collins: 0, oxford: 0, tag: '', bnc: 0, frq: 0, rank: 0
-  };
-  return e;
 }

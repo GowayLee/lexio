@@ -15,7 +15,9 @@ import fs from '@ohos.file.fs';
 import BuildProfile from 'BuildProfile';
 import { DictDb } from '../store/DictDb';
 import { DictDbState, dictStateLabel, BenchStat, MetaRow } from '../model/DictTypes';
-import { logInfo, logError } from '../common/Logger';
+import { prefixUpperBound } from '../text/DictText';
+import { formatError, logInfo, logError } from '../common/Logger';
+import { confirmDestructiveAction } from '../common/DebugConfig';
 
 /** 基准跑多少次 */
 const BENCH_N = 200;
@@ -30,12 +32,6 @@ const GLOSS_TERMS: string[] = ['老师', '瀑布', '手机', '漂亮', '数据']
 /** Q2 前缀联想：最重的一类，2 字符前缀 co */
 const SUGGEST_PREFIX = 'co';
 
-/** 计算前缀范围上界：前缀末字符码点 +1 */
-function upperBoundOf(prefix: string): string {
-  const last = prefix.charCodeAt(prefix.length - 1);
-  return prefix.slice(0, prefix.length - 1) + String.fromCharCode(last + 1);
-}
-
 /** 对单项查询跑 N 次并统计 p50 / p95 / mean / min / max（毫秒） */
 async function runBench(kind: string, sql: string,
   makeArgs: (i: number) => Array<relationalStore.ValueType>): Promise<BenchStat> {
@@ -44,11 +40,14 @@ async function runBench(kind: string, sql: string,
   for (let i = 0; i < BENCH_N; i++) {
     const t0 = Date.now();
     const rs = await db.query(sql, makeArgs(i));
-    // 逐行读第一列，模拟真实取数
-    while (rs.goToNextRow()) {
-      rs.getString(0);
+    try {
+      // 逐行读第一列，模拟真实取数
+      while (rs.goToNextRow()) {
+        rs.getString(0);
+      }
+    } finally {
+      rs.close();
     }
-    rs.close();
     times.push(Date.now() - t0);
   }
   times.sort((a: number, b: number) => a - b);
@@ -103,7 +102,9 @@ struct DevQueryCheck {
       this.ran = true;
       this.runSuite();
     } else if (this.ctx) {
-      db.ensureReady(this.ctx);
+      db.ensureReady(this.ctx).catch((err: BusinessError) => {
+        logError(`devcheck_ensure_ready_error ${formatError(err)}`);
+      });
     }
   }
 
@@ -129,32 +130,6 @@ struct DevQueryCheck {
     this.runSuite();
   }
 
-  /**
-   * 破坏性操作统一确认框：正文写清后果与目标文件，主按钮「确认执行」执行原逻辑，
-   * 次按钮「取消」（defaultFocus 默认焦点在取消上，回车 / 直接点击都不会误触发）。
-   */
-  private confirmDestructive(message: string, action: () => void): void {
-    this.getUIContext().showAlertDialog({
-      title: '确认执行破坏性操作？',
-      message: message,
-      primaryButton: {
-        value: '确认执行',
-        fontColor: $r('sys.color.warning'),
-        action: (): void => action()
-      },
-      secondaryButton: {
-        value: '取消',
-        defaultFocus: true,
-        action: (): void => {
-          logInfo('devtest_confirm_cancel');
-        }
-      },
-      cancel: (): void => {
-        logInfo('devtest_confirm_cancel');
-      }
-    });
-  }
-
   /** 破坏实验①：把库文件截到 1KB（模拟落盘文件被截断，验证自愈路径） */
   private corruptTruncate(): void {
     const db = DictDb.getInstance();
@@ -169,9 +144,9 @@ struct DevQueryCheck {
       this.out(`已截断库文件到 ${size} B（原 ${db.provisionedSize} B），请 aa force-stop 后重启验证自愈`);
       logInfo(`devtest_corrupt truncate path=${path} size=${size}`);
     } catch (err) {
-      const be = err as BusinessError;
-      this.out(`[E] 截断失败：code=${be.code} message=${be.message}`);
-      logError(`devtest_corrupt_truncate_failed code=${be.code} message=${be.message}`);
+      const reason = formatError(err);
+      this.out(`[E] 截断失败：${reason}`);
+      logError(`devtest_corrupt_truncate_failed ${reason}`);
     }
   }
 
@@ -196,9 +171,9 @@ struct DevQueryCheck {
       this.out('已覆写库文件前 100 字节（0xFF），请 aa force-stop 后重启验证自愈');
       logInfo(`devtest_corrupt header path=${path} wrote=100`);
     } catch (err) {
-      const be = err as BusinessError;
-      this.out(`[E] 覆写失败：code=${be.code} message=${be.message}`);
-      logError(`devtest_corrupt_header_failed code=${be.code} message=${be.message}`);
+      const reason = formatError(err);
+      this.out(`[E] 覆写失败：${reason}`);
+      logError(`devtest_corrupt_header_failed ${reason}`);
     }
   }
 
@@ -242,9 +217,9 @@ struct DevQueryCheck {
 
       this.out('=== 自检结束 ===');
     } catch (err) {
-      const be = err as BusinessError;
-      this.out(`[E] 自检异常：code=${be.code} message=${be.message}`);
-      logError(`devcheck_exception code=${be.code} message=${be.message}`);
+      const reason = formatError(err);
+      this.out(`[E] 自检异常：${reason}`);
+      logError(`devcheck_exception ${reason}`);
     } finally {
       this.running = false;
     }
@@ -276,10 +251,13 @@ struct DevQueryCheck {
   private async probeVersions(): Promise<void> {
     const db = DictDb.getInstance();
     const rs1 = await db.query('SELECT sqlite_version() AS v');
-    if (rs1.goToFirstRow()) {
-      this.out(`SELECT sqlite_version() → ${rs1.getString(0)}`);
+    try {
+      if (rs1.goToFirstRow()) {
+        this.out(`SELECT sqlite_version() → ${rs1.getString(0)}`);
+      }
+    } finally {
+      rs1.close();
     }
-    rs1.close();
     this.out(`PRAGMA user_version → ${db.userVersion}`);
     this.out(`meta 表（${db.metaRows.length} 行）：`);
     for (const row of db.metaRows) {
@@ -298,7 +276,7 @@ struct DevQueryCheck {
     // Q2 前缀 + 常见度（2 字符前缀 co，最重的一类）
     const q2 = 'SELECT word, phonetic, translation, rank FROM dict ' +
       'WHERE word >= ?1 AND word < ?2 ORDER BY rank LIMIT 12';
-    const s2 = await runBench('suggest', q2, () => [SUGGEST_PREFIX, upperBoundOf(SUGGEST_PREFIX)]);
+    const s2 = await runBench('suggest', q2, () => [SUGGEST_PREFIX, prefixUpperBound(SUGGEST_PREFIX)]);
     this.out(statLine(s2));
 
     // Q3 中文反查精确（词频优先）
@@ -312,7 +290,7 @@ struct DevQueryCheck {
       'ORDER BY length(term), term LIMIT 8';
     const s4 = await runBench('glossPrefix', q4, (i: number) => {
       const t = GLOSS_TERMS[i % GLOSS_TERMS.length];
-      return [t, upperBoundOf(t)];
+      return [t, prefixUpperBound(t)];
     });
     this.out(statLine(s4));
 
@@ -338,9 +316,9 @@ struct DevQueryCheck {
       this.out(`只读写入异常：UPDATE 成功（affectedRows=${affected}），isReadOnly 未按文档生效！`);
       logError(`readonly_write_unexpected affected=${affected}`);
     } catch (err) {
-      const be = err as BusinessError;
-      this.out(`只读写入被拒绝：实际错误码 code=${be.code}，message=${be.message}`);
-      logInfo(`readonly_write_rejected code=${be.code} message=${be.message}`);
+      const reason = formatError(err);
+      this.out(`只读写入被拒绝：${reason}`);
+      logInfo(`readonly_write_rejected ${reason}`);
     }
   }
 
@@ -373,7 +351,7 @@ struct DevQueryCheck {
             .fontSize(13)
             .onClick(() => {
               const path = DictDb.getInstance().dbFilePath;
-              this.confirmDestructive(
+              confirmDestructiveAction(this.getUIContext(),
                 `将把词库文件截断到 1KB：${path === '' ? '（路径未知，词库尚未准备过）' : path}。`
                 + `文件会被破坏，本进程查询立即失效；aa force-stop 后重启会自动重拷词库恢复（自愈路径）。`,
                 (): void => this.corruptTruncate());
@@ -383,7 +361,7 @@ struct DevQueryCheck {
             .fontSize(13)
             .onClick(() => {
               const path = DictDb.getInstance().dbFilePath;
-              this.confirmDestructive(
+              confirmDestructiveAction(this.getUIContext(),
                 `将覆写词库文件前 100 字节（0xFF）：${path === '' ? '（路径未知，词库尚未准备过）' : path}。`
                 + `文件头损坏后 SQLite 打开不报错，靠版本校验发现并自愈重拷（自愈路径）。`,
                 (): void => this.corruptHeader());

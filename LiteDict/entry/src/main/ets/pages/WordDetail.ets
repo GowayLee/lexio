@@ -12,9 +12,9 @@
  *
  * 标题栏右侧：ⓘ（info_circle）直达"关于与数据来源"半模态——内容是 view/AboutSheet，与首页 hero 字标
  * 共用同一组件（2026-12-13 抽出；隐藏开发者工具随面板住在该组件里，版本号连点 7 次，仅 DEBUG）。
-* HDS 约束（主控 release 包实测）：菜单项没有图标就不画；只有 1 项时也不生成溢出"更多"图标——
-* 所以「关于」必须带图标直接显示，maxCount 保持 1（maxCount 0 会让整个菜单消失）。
- * "关于"半模态：bindSheet 参数见 AboutSheet.aboutSheetOptions（detents [MEDIUM] + systemMaterial THICK）。
+ * HDS 约束（主控 release 包实测）：菜单项没有图标就不画；只有 1 项时也不生成溢出"更多"图标——
+ * 所以「关于」必须带图标直接显示，maxCount 保持 1（maxCount 0 会让整个菜单消失）。
+ * "关于"半模态：bindSheet 参数见 AboutSheet.aboutSheetOptions（detents [MEDIUM, LARGE] + systemMaterial THICK）。
  *
  * 未收录态：hero 照常显示被点的词，其下 16 显示居左的 未收录「xxx」（DESIGN §4.6）。
  * 点英文释义里的词：detail_word_click 日志 + 压栈新详情；栈深达 32 改 replace（不让栈爆掉）。
@@ -30,22 +30,19 @@ import {
 import { DictDb } from '../store/DictDb';
 import { DictRepository } from '../store/DictRepository';
 import { DictDbState, EntryView, LookupResult } from '../model/DictTypes';
-import { logInfo, logError } from '../common/Logger';
+import { formatError, logInfo, logError } from '../common/Logger';
+import {
+  DEBUG_KEY_AUTO_DETAIL, DEBUG_KEY_COMPACT, DEBUG_KEY_DETAIL_READY_COUNT, DEBUG_KEY_OPEN_ABOUT
+} from '../common/DebugConfig';
 import { WordEntryView } from '../view/WordEntryView';
 import { AboutSheet, aboutSheetOptions } from '../view/AboutSheet';
+import {
+  dbFailedView, dbPreparingView, FOG_BLUR_RADIUS, FOG_MASK_EXTRA_VP, HINT_TOP_MARGIN
+} from '../view/PageChrome';
 import BuildProfile from 'BuildProfile';
 
 /** 英文释义点词压栈的最大深度：达到后改 replace（任务书 §8） */
 const MAX_STACK_DEPTH = 32;
-
-/** 空态 / 提示文案的上边距（与首页一致，DESIGN §4.6） */
-const HINT_TOP_MARGIN = 64;
-
-/** 标题栏渐变模糊蒙层向下延伸高度（vp，与首页 FOG_MASK_EXTRA_VP 保持一致） */
-const FOG_MASK_EXTRA_VP = 40;
-
-/** 标题栏渐变模糊半径（0–128，与首页 FOG_BLUR_RADIUS 保持一致） */
-const FOG_BLUR_RADIUS = 60;
 
 @ComponentV2
 export struct WordDetail {
@@ -71,14 +68,14 @@ export struct WordDetail {
 
   aboutToAppear(): void {
     this.startMs = Date.now();
-    // 调试参数：EntryAbility 写入 AppStorage（--ps compact 1）
-    if (AppStorage.get<string>('debug.compact') === '1') {
-      this.compact = true;
-    }
-    // 调试参数：--ps openAbout 1 冷启动直接展开"关于"半模态（验收/截图用，读后清空）
-    if (BuildProfile.DEBUG && AppStorage.get<string>('debug.openAbout') === '1') {
-      AppStorage.setOrCreate<string>('debug.openAbout', '');
-      this.aboutVisible = true;
+    if (BuildProfile.DEBUG) {
+      if (AppStorage.get<string>(DEBUG_KEY_COMPACT) === '1') {
+        this.compact = true;
+      }
+      if (AppStorage.get<string>(DEBUG_KEY_OPEN_ABOUT) === '1') {
+        AppStorage.setOrCreate<string>(DEBUG_KEY_OPEN_ABOUT, '');
+        this.aboutVisible = true;
+      }
     }
     // --ps devTools 1（展开"关于"里的开发者工具面板）由 AboutSheet 自己消费
     const db = DictDb.getInstance();
@@ -96,7 +93,7 @@ export struct WordDetail {
       // 正常从首页进入时词库已就绪；兜底触发一次准备
       const ctx = this.getUIContext().getHostContext() as common.Context;
       db.ensureReady(ctx).catch((err: BusinessError) => {
-        logError(`detail_ensure_ready_error code=${err.code} message=${err.message}`);
+        logError(`detail_ensure_ready_error ${formatError(err)}`);
       });
     }
   }
@@ -122,13 +119,13 @@ export struct WordDetail {
         logInfo(`detail_ready_ms word=${w} ms=${Date.now() - t0} found=${r.found}`
           + ` formOf=${r.formOf !== null ? r.formOf.form : '-'}`);
         // 仅 debug 自动详情循环（--ps autoDetail n）：Index 驱动靠这个计数器感知"就绪"
-        if (BuildProfile.DEBUG && AppStorage.get<string>('debug.autoDetail') !== undefined) {
-          const c = AppStorage.get<number>('debug.detailReadyCount') ?? 0;
-          AppStorage.setOrCreate<number>('debug.detailReadyCount', c + 1);
+        if (BuildProfile.DEBUG && AppStorage.get<number>(DEBUG_KEY_AUTO_DETAIL) !== undefined) {
+          const c = AppStorage.get<number>(DEBUG_KEY_DETAIL_READY_COUNT) ?? 0;
+          AppStorage.setOrCreate<number>(DEBUG_KEY_DETAIL_READY_COUNT, c + 1);
         }
       }, 0);
     }).catch((err: BusinessError) => {
-      logError(`detail_lookup_failed word=${w} code=${err.code} message=${err.message}`);
+      logError(`detail_lookup_failed word=${w} ${formatError(err)}`);
     });
   }
 
@@ -146,7 +143,7 @@ export struct WordDetail {
   private retryDb(): void {
     const ctx = this.getUIContext().getHostContext() as common.Context;
     DictDb.getInstance().ensureReady(ctx).catch((err: BusinessError) => {
-      logError(`detail_retry_ready_error code=${err.code} message=${err.message}`);
+      logError(`detail_retry_ready_error ${formatError(err)}`);
     });
   }
 
@@ -176,55 +173,10 @@ export struct WordDetail {
     return menu;
   }
 
-  // ===== "关于"半模态 =====
-
   /** 面板内容与首页 hero 字标共用 view/AboutSheet（DESIGN §5.5），参数见 aboutSheetOptions */
   @Builder
   aboutBuilder() {
     AboutSheet()
-  }
-
-  // ===== 状态块（样式复用首页）=====
-
-  /** 词库准备中：LoadingProgress 20 → 8 → 文案 14/20 二级色，顶部对齐、上边距 64（DESIGN §4.6） */
-  @Builder
-  preparingState() {
-    Column() {
-      Row() {
-        LoadingProgress()
-          .width(20)
-          .height(20)
-          .color($r('sys.color.font_secondary'))
-        Text($r('app.string.home_db_preparing'))
-          .fontSize(14)
-          .lineHeight(20)
-          .fontColor($r('sys.color.font_secondary'))
-          .margin({ left: 8 })
-      }
-      .alignItems(VerticalAlign.Center)
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Center)
-    .margin({ top: HINT_TOP_MARGIN })
-  }
-
-  /** 词库加载失败：文案 + 重试按钮（DESIGN §4.6 / 首页同款） */
-  @Builder
-  failedState() {
-    Column() {
-      Text($r('app.string.home_db_failed'))
-        .fontSize(14)
-        .lineHeight(20)
-        .fontColor($r('sys.color.font_secondary'))
-      Button($r('app.string.home_retry'))
-        .height(40)
-        .constraintSize({ minWidth: 96 })
-        .margin({ top: 12 })
-        .onClick(() => this.retryDb())
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Center)
-    .margin({ top: HINT_TOP_MARGIN })
   }
 
   /** 未收录：hero 显示被点的词（30 Bold）+ 其下 16 居左的 未收录「xxx」（DESIGN §4.6） */
@@ -271,9 +223,17 @@ export struct WordDetail {
     HdsNavDestination() {
       Stack({ alignContent: Alignment.Top }) {
         if (this.isDbBusy()) {
-          this.preparingState()
+          Column() {
+            dbPreparingView()
+          }
+          .width('100%')
+          .margin({ top: HINT_TOP_MARGIN })
         } else if (this.dbState === DictDbState.FAILED) {
-          this.failedState()
+          Column() {
+            dbFailedView((): void => this.retryDb())
+          }
+          .width('100%')
+          .margin({ top: HINT_TOP_MARGIN })
         } else if (!this.searched) {
           this.waitingState()
         } else if (this.view === null) {
