@@ -325,6 +325,12 @@ export default class DictShareExt extends ShareExtensionAbility {
 |---|---|
 | **`aa start -W` 必须放参数最后（真机严格校验）**：置于 `-a/-b` 之前报 `10103101 Failed to find a matching application for implicit launch`，且系统残留弹窗「暂无可用打开方式」（点掉即可，应用本身正常）；放最后则正常输出 TotalTime/WaitTime。模拟器上无此严格性 | `R-S14-真机-冷启动与内存.txt` |
 | **真机分享面板首屏方式区渲染三方条目**：`uitest dumpLayout` 能抓到面板本体（系统进程）里的 `Button 'LiteDict, 查词典'`，首屏直接点进嵌入页——与模拟器（首屏仅 Huawei Share + All，见 10.6）是系统版本行为差异，「划词 → 分享 → 释义 ≤3 步」在 nova 16 上达成 | `R-分享-面板首屏-三方入口-深.png`、`rpanel.json` |
+
+### 10.9 真机二次装机（nova 16，OTA 后 7.0.0.130，2026-12-13）
+
+- **系统已 OTA**：7.0.0.111 → 7.0.0.130；当前帧缓冲 **1152×2520**（原生 1280×2800 的 90%，智能分辨率档），`uitest dumpLayout` / `snapshot_display` 均按 1152×2520 口径，像素级测量勿再用 1280×2800。
+- **自动化无法唤醒/解锁屏幕（.130 新行为）**：锁屏状态下 `aa start` 报 10106102 "The device screen is locked…cannot be unlocked automatically"（开发者模式限制）；`power-shell wakeup`、模拟电源键（`uinput -K -d 26 -u 26`）、`uitest uiInput click` 轻点均不能可靠点亮屏幕（轻点偶有响应但快照仍近全黑）。**装机测试前人工点亮并解锁一次**即可，之后 `aa start` / 截图正常。此前 12-05 在 .111 上 `uinput -T` 上滑可直接解锁（偏离 22c），升级后该路子不再可靠。
+- `stay-awake.sh`（power-shell timeout 覆盖灭屏时间）在 .130 仍有效（Override screen off time to 7200000）。
 | **真机 S16 内存达标（模拟器暴涨不复现）**：autoDetail 200 后 PSS idle 40.4 MB → 平台期 56.0 MB（差 +15.6 MB ≤20 MB），确认模拟器 +46~+100 MB 为 x86 环境的 ArkTS 堆高水位行为，非应用缺陷 | `R-S14-真机-冷启动与内存.txt` |
 | **SP_daemon 真机 fps 计数窗口受限**：`-N 20 -c -g -f -r` 全字段可出（CPU/内存/能耗正常），但 20 个采样窗口仅 1 个报 `fps=25`（其余 0）——fps 统计依赖采样窗口与渲染活动重合；**卡顿判定用 `fpsJitters`**（24 样本全 ≤11.1 ms，无 >100 ms 卡顿） | `R-S14-真机-SPdaemon-fps.txt` |
 | **`uinput -T` 左缘滑可触发真机系统边缘返回**（模拟器无法合成，见 A3/偏离 8）：详情页 → 回首页列表，应用内导航正确；冷启直达单页栈时返回=退出应用，与返回键一致 | `R-边缘返回-详情回首页-深.png` |
