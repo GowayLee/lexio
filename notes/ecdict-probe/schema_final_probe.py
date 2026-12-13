@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LiteDict 词库最终表结构原型：一次性产出 dict + gloss + forms + meta 四表，并验证全部访问路径走索引。
+"""Lexio 词库最终表结构原型：一次性产出 dict + gloss + forms + meta 四表，并验证全部访问路径走索引。
 
 表结构要点(相对 measure.py 基线的改动):
 - dict 用 WITHOUT ROWID, word 直接做主键(COLLATE NOCASE), 不再建独立索引 -> 省约 15MB

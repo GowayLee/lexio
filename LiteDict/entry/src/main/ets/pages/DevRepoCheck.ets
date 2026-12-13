@@ -1,7 +1,7 @@
 /**
  * 查询层自检页（阶段 C，手册 §11；仅 debug 构建可达，入口由 debug 菜单挂出）。
  *
- * 四个动作，结果同时写页面与 hilog（tag LiteDict）：
+ * 四个动作，结果同时写页面与 hilog（tag Lexio）：
  *  ① 黄金集：S03–S08 断言，逐条打 `repo_gold PASS|FAIL <说明>`；
  *  ② 延迟基准：lookup/suggest/gloss/prefix/home/resolveShort/resolveLong 打
  *     `query_ms kind=<…> n=<次数> p50=<ms> p95=<ms> max=<ms>`；
@@ -407,8 +407,8 @@ struct DevRepoCheck {
         .fontColor($r('sys.color.font_secondary'))
         .margin({ top: 4 })
       // ④ 日志采集提示
-      Text('采集：hdc shell hilog -x > /tmp/litedict-repo-dump.txt；'
-        + '比对：python3 -I tools/compare_dump.py dist/ecdict.db tools/dump_cases.json /tmp/litedict-repo-dump.txt')
+      Text('采集：hdc shell hilog -x > /tmp/lexio-repo-dump.txt；'
+        + '比对：python3 -I tools/compare_dump.py dist/ecdict.db tools/dump_cases.json /tmp/lexio-repo-dump.txt')
         .fontSize(12)
         .fontColor($r('sys.color.font_tertiary'))
         .margin({ top: 8, left: 16, right: 16 })

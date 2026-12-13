@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """比对设备端查询层的输出与桌面参照实现（oracle_query.py）。
 
-设备端（查询自检页）把每个对照用例的结果 JSON 做 base64 后分块打到 hilog（tag LiteDict）：
+设备端（查询自检页）把每个对照用例的结果 JSON 做 base64 后分块打到 hilog（tag Lexio）：
     repo_dump_begin <用例id> <分块数>
     repo_dump_chunk <用例id> <序号> <分块>
     repo_dump_end <用例id>

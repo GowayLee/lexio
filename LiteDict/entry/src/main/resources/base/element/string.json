@@ -2,11 +2,11 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "轻量中英词典主模块"
+      "value": "Lexio 主模块"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "轻量中英词典"
+      "value": "Lexio 轻量中英词典"
     },
     {
       "name": "EntryAbility_label",

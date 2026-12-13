@@ -1,7 +1,7 @@
 /**
  * 查询自检页（阶段 A1 探针，手册 §11 / DESIGN §5.6，仅调试用）。
  *
- * 输出同时打到 hilog（tag LiteDict）与页面：
+ * 输出同时打到 hilog（tag Lexio）与页面：
  *  - 落盘目录绝对路径（先建一个空库再列目录确认）与落盘文件大小比对；
  *  - sqlite_version / PRAGMA user_version / meta 表内容；
  *  - 落盘耗时 db_provision_ms、打开耗时 db_open_ms；

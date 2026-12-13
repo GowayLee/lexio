@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""LiteDict 词库黄金集自检：对一个已建好的 ecdict.db 跑 >= 50 条断言。
+"""Lexio 词库黄金集自检：对一个已建好的 ecdict.db 跑 >= 50 条断言。
 
 覆盖手册 6.3 黄金集要求与 12 节中依赖数据的验收项:
 S03 英文精确查询 / S04 词形回退 / S05 英文联想 / S06 词条详情(paradigm) /

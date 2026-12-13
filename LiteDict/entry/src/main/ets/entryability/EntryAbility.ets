@@ -37,7 +37,7 @@
  *                                                （词表 AUTO_DETAIL_WORDS 硬编码 200 词；打点 auto_detail_begin/end）
  *   --ps autoType 1                              首页模拟逐字输入（直接改 input 走同一管线：防抖 → runSearch），
  *                                                每次结果落地等一帧打 home_render_ms input=… ms=…（从 runSearch 起计时）
- * 启动时读并打日志（tag LiteDict）：uiMaterial 全局材质等级、沉浸光感支持、HDS 材质类型。
+ * 启动时读并打日志（tag Lexio）：uiMaterial 全局材质等级、沉浸光感支持、HDS 材质类型。
  */
 import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
@@ -48,7 +48,7 @@ import BuildProfile from 'BuildProfile';
 /** hilog domain：与 common/Logger 保持一致 */
 const DOMAIN = 0x0001;
 /** 统一 tag */
-const TAG = 'LiteDict';
+const TAG = 'Lexio';
 /** 首页预填输入在 AppStorage 里的键（Index.aboutToAppear 取出后清空） */
 const KEY_HOME_INPUT = 'debug.homeInput';
 /** 调试直开详情页的词在 AppStorage 里的键（Index.aboutToAppear 取出后压栈并清空） */

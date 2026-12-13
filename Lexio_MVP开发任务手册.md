@@ -1,6 +1,7 @@
-# 轻量中英词典（LiteDict）· MVP 开发任务手册
+# Lexio · MVP 开发任务手册（轻量中英词典）
 
 版本 v1.0 ｜ 日期 2026-12-05 ｜ 适用基线：HarmonyOS 7.0.0 / API 26（CLT 26.0.0.865）
+定名记录：2026-12-13 应用正式名称定为 **Lexio**（上架名称）；正文历史记录中的 LiteDict / com.example.litedict 为定名前标识，包名现值 me.hauryn.litedict。规范性命令（日志 tag、grep）已同步为 Lexio。
 上游文档：`dictionary-app-design-doc.md`（设计背景 v0.1，**仅作背景，范围以本手册为准**）、`API_NOTES.md`（API 核对报告）
 调研存档：`notes/`（`immersive-light/` `hds/` `arkui-26/` `share-ext/` `perf/` `ecdict-probe/`，索引见附录 C）
 
@@ -217,7 +218,7 @@
    - ② "关于"半模态（`bindSheet` 的 `systemMaterial`，样式 `THICK`）。
    - 此外，系统弹层（菜单、文本选择菜单、Toast）在 default 模式下**不设背景色 / 模糊 / 阴影即自带材质**，不要手动改它们的背景。
 3. **内容区任何组件都不加 `systemMaterial`**：原生材质只在 Navigation/NavDestination 标题栏、底部 TabBar 与弹层内生效，内容区设置了不生效，还违反功耗约束。
-4. 启动时读取并打日志（tag `LiteDict`）：`uiMaterial.getGlobalMaterialLevel()`、`uiMaterial.isImmersiveMaterialSupported()`、`hdsMaterial.getSystemMaterialTypes()`。验收时把这三个值记入 `VALIDATION.md`。
+4. 启动时读取并打日志（tag `Lexio`）：`uiMaterial.getGlobalMaterialLevel()`、`uiMaterial.isImmersiveMaterialSupported()`、`hdsMaterial.getSystemMaterialTypes()`。验收时把这三个值记入 `VALIDATION.md`。
 
 ### 5.3 功耗红线（官方"沉浸光感功耗优化"）
 
@@ -558,7 +559,7 @@ import { systemShare } from '@kit.ShareKit';
 import { uniformTypeDescriptor as utd } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 
-const shareData = new systemShare.SharedData({ utd: utd.UniformDataType.TEXT, content: text, title: 'LiteDict 自测' });
+const shareData = new systemShare.SharedData({ utd: utd.UniformDataType.TEXT, content: text, title: 'Lexio 自测' });
 const controller = new systemShare.ShareController(shareData);
 const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
 await controller.show(context, {
@@ -613,10 +614,10 @@ hdc shell uitest uiInput keyEvent Back
 hdc shell uitest dumpLayout -p /data/local/tmp/litedict.json && hdc file recv /data/local/tmp/litedict.json .
 hdc shell uitest screenCap -p /data/local/tmp/1.png && hdc file recv /data/local/tmp/1.png .
 # 日志（应用日志只留约一分钟，边操作边落盘；也可用 devecocli log --follow）
-hdc hilog | grep -E "LiteDict" | tee logs/run.txt
+hdc hilog | grep -E "Lexio" | tee logs/run.txt
 ```
 
-hilog 打点约定（tag `LiteDict`）：`db_provision_ms`、`db_open_ms`、`query_ms kind=exact|suggest|gloss|forms`、`detail_ready_ms`、`share_first_result_ms`。
+hilog 打点约定（tag `Lexio`）：`db_provision_ms`、`db_open_ms`、`query_ms kind=exact|suggest|gloss|forms`、`detail_ready_ms`、`share_first_result_ms`。
 
 ### 10.3 性能编码规则（✅ 官方最佳实践，存档见 `notes/perf/`）
 

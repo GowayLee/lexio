@@ -18,7 +18,7 @@
  * 提示块（准备中/失败/未收录）跟随搜索框：docked 时在玻璃条下 64，hero 时在搜索框下 64（同曲线动画）。
  *
  * 输入管线（手册 §7.3）：onChange → 60ms 防抖 → seq 竞态控制 → searchHome；
- * 打点 home_search_ms kind=search ms=N（tag LiteDict）。
+ * 打点 home_search_ms kind=search ms=N（tag Lexio）。
  *
  * 行点击进详情（T4b）：置顶行 / 联想行 / 中文候选英文行 → pushPathByName('WordDetail', word)；
  * 置顶行与键盘搜索键的精确命中分支都打开 pinnedWord(r)（词形回退时是输入的变化形本身，

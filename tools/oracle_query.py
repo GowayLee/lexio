@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""LiteDict 查询规则的独立参照实现（手册 §8 的 8.1–8.5、8.7）。
+"""Lexio 查询规则的独立参照实现（手册 §8 的 8.1–8.5、8.7）。
 
 用途：给设备端查询层（store/DictRepository.ets + text/*.ets）做独立对照。
 两边对 tools/dump_cases.json 里的同一批输入各跑一遍，compare_dump.py 逐字段比对，

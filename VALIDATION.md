@@ -1,4 +1,6 @@
-# LiteDict 验证记录（VALIDATION.md）
+# Lexio 验证记录（VALIDATION.md）
+
+> 2026-12-13 定名：应用正式名称为 **Lexio**（上架名称）；正文记录中的 LiteDict / com.example.litedict 为定名前标识（当时实测事实），原文保留；包名现值 me.hauryn.litedict。
 
 > 记录规则（手册 §11 / §12）：每项给 PASS / FAIL / 挂起（注明原因）+ 实测值 + 证据文件名。
 > 截图与日志在 `notes/evidence/`。模拟器为 x86（Phone_700，HarmonyOS 7.0.0 API 26），绝对值只作回归对比，不作验收依据。

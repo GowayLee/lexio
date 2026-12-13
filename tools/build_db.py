@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""LiteDict 词库构建脚本：直接读 ECDICT 基础版 ecdict.csv，产出 App 可用的 ecdict.db（dict/gloss/forms/meta 四表）。
+"""Lexio 词库构建脚本：直接读 ECDICT 基础版 ecdict.csv，产出 App 可用的 ecdict.db（dict/gloss/forms/meta 四表）。
 
 表结构、rank 计算、gloss rich 层判定与释义切分、forms 双向生成、收尾流程与原型
 notes/ecdict-probe/schema_final_probe.py 一致（原型读 measure.py 生成的中间库，本脚本直接解析 CSV）。

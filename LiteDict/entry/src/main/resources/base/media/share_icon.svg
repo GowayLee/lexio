@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="22 36 980 980">
-  <!-- LiteDict 分享入口图标 · 单色书形(透明底),供系统分享面板"查词典"入口使用 -->
+  <!-- Lexio 分享入口图标 · 单色书形(透明底),供系统分享面板"查词典"入口使用 -->
   <defs>
     <mask id="lines" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
       <rect x="0" y="0" width="1024" height="1024" fill="#FFFFFF"/>

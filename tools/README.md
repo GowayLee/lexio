@@ -1,4 +1,4 @@
-# LiteDict 词库构建工具
+# Lexio 词库构建工具
 
 从 ECDICT 基础版 `ecdict.csv` 构建应用内词库 `ecdict.db`（dict / gloss / forms / meta 四表），并做黄金集自检。
 表结构、rank 计算、gloss rich 层判定与释义切分、forms 双向生成、收尾流程与原型 `notes/ecdict-probe/schema_final_probe.py` 一致（原型读中间库，本脚本直接解析 CSV），并有**三处增强**（手册 §6.3 标注"增强"的条目，以本脚本为准）：
@@ -84,15 +84,15 @@ python3 -I tools/test_build_db.py <ecdict.db 路径>
 node tools/gen_dev_cases.js > LiteDict/entry/src/main/ets/common/DevCases.ets
 
 # 2. 设备端：查询自检页点「输出对照数据」，把 218 条用例的结果打到 hilog；用 hdc 把日志存成文件
-hdc shell hilog -x > /tmp/litedict-repo-dump.txt
+hdc shell hilog -x > /tmp/lexio-repo-dump.txt
 
 # 3. 比对（全部一致退出码 0）
-python3 -I tools/compare_dump.py dist/ecdict.db tools/dump_cases.json /tmp/litedict-repo-dump.txt
+python3 -I tools/compare_dump.py dist/ecdict.db tools/dump_cases.json /tmp/lexio-repo-dump.txt
 ```
 
 有差异时先按手册判断哪一边对：参照实现错了就改参照实现，App 错了就改 App；手册没写清的先补手册再改。**不要为了让比对通过而把 App 改成迁就参照实现的错误。**
 
-### 日志协议（tag `LiteDict`）
+### 日志协议（tag `Lexio`）
 
 每条用例的结果先 `JSON.stringify`，再 base64，再按 1800 字符分块（hilog 单条日志有长度上限，base64 也能避免 `%` 与中文带来的转义问题）：
 

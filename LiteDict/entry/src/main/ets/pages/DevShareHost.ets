@@ -47,7 +47,7 @@ struct DevShareHost {
       const shareData = new systemShare.SharedData({
         utd: utdType,
         content: text,
-        title: 'LiteDict 自测'
+        title: 'Lexio 自测'
       });
       const controller = new systemShare.ShareController(shareData);
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
