@@ -497,7 +497,8 @@ struct Index {
 
   /** hero 态品牌字标：搜索框上方 24；获焦/输入（docked）时整个分支移除，挂透明度转场淡出。
    *  字标同时是"关于"半模态的入口（DESIGN §4.1 v1.6）：透明 Button 包字标，外观与纯文字一致；
-   *  热区 = 字标 + 左右 16 / 上下 9（总高 48，§8.2），按压态走系统 Button 默认反馈，
+   *  热区 = 字标 + 左右 16 / 上下 9（总高 48，§8.2）；stateEffect(false) 关闭按压显影——
+   *  Normal 透明钮的默认按压反馈是矩形灰块，会破坏"外观与纯文字一致"的设定，
    *  读屏文案「关于 Lexio」。外层 Row 全宽、只负责水平居中且自身不可点——点到字标两侧的空白
    *  仍穿到内容层的失焦逻辑。位置：行高 30 + 上内边距 9 → 顶 y = heroY - 63，字面仍在搜索框上 24。 */
   @Builder
@@ -513,6 +514,7 @@ struct Index {
       .type(ButtonType.Normal)
       .backgroundColor(Color.Transparent)
       .borderRadius(0)
+      .stateEffect(false)
       .padding({ left: 16, right: 16, top: 9, bottom: 9 })
       .constraintSize({ minHeight: 48 })
       .accessibilityText($r('app.string.a11y_home_about'))
