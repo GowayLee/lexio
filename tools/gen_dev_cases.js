@@ -2,8 +2,8 @@
 /**
  * 把 tools/dump_cases.json 生成为设备端的对照用例表（ArkTS），供查询自检页输出对照数据。
  *
- * 用法（在 lite-dict/ 目录下）：
- *     node tools/gen_dev_cases.js > LiteDict/entry/src/main/ets/common/DevCases.ets
+ * 用法（在 lexio/ 目录下）：
+ *     node tools/gen_dev_cases.js > Lexio/entry/src/main/ets/common/DevCases.ets
  *
  * 只用 Node 内置模块。生成的文件是纯数据，不含任何逻辑。
  */
@@ -17,7 +17,7 @@ const KINDS = ['lookup', 'view', 'home', 'resolve'];
 let out = '';
 out += '/**\n';
 out += ' * 查询层对照用例（设备端）。【自动生成，勿手改】\n';
-out += ' * 重新生成：node tools/gen_dev_cases.js > LiteDict/entry/src/main/ets/common/DevCases.ets\n';
+out += ' * 重新生成：node tools/gen_dev_cases.js > Lexio/entry/src/main/ets/common/DevCases.ets\n';
 out += ' * 用途与比对方法见 tools/README.md "查询层对照工具"。\n';
 out += ' */\n\n';
 out += "export type DumpCaseKind = 'lookup' | 'view' | 'home' | 'resolve';\n\n";

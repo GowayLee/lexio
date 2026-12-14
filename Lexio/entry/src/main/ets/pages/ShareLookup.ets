@@ -10,7 +10,7 @@
  * 预览模式（仅 debug，ShareSessionHolder.want 不存在）：读 AppStorage 键 debug.shareText / debug.shareIsLink /
  * debug.shareDelayMs（EntryAbility 从 --ps 写入；页面读后清空文本键，保证语义与冷启动一致）。
  *
- * 词库：分享扩展跑在独立进程 me.hauryn.litedict:share（A3 实测），页面自己 subscribe + ensureReady；
+ * 词库：分享扩展跑在独立进程 me.hauryn.lexio:share（独立进程为 A3 实测结论），页面自己 subscribe + ensureReady；
  * 就绪打 share_db_ready_ms（真实模式相对 onSessionCreate，预览模式相对页面进入）。
  * resolveText 返回后写页面状态，setTimeout(0) 一个 tick 打 share_state 与 share_first_result_ms
  * （手册 §10.1「分享页首条结果 ≤ 800 ms」的打点，名字勿改）。

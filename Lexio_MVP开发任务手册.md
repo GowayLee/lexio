@@ -85,7 +85,7 @@
 
 ## 3. 版本基线与环境
 
-- 工程：`lite-dict/LiteDict/`，单模块 `entry`。`compatibleSdkVersion = targetSdkVersion = "26.0.0"`，`runtimeOS: HarmonyOS`，`deviceTypes: ["phone"]`。
+- 工程：`lexio/Lexio/`，单模块 `entry`。`compatibleSdkVersion = targetSdkVersion = "26.0.0"`，`runtimeOS: HarmonyOS`，`deviceTypes: ["phone"]`。
 - 脚手架：`devecocli create --project-path lite-dict/LiteDict --app-name litedict`，生成后把 `bundleName` 校正为 `com.example.litedict`。
 - **不声明任何权限**：`module.json5` 里没有 `requestPermissions`，包括 `ohos.permission.INTERNET`。
 - 移除模板自带的 `EntryBackupAbility`（type `backup`）：本项目没有需要备份的用户数据，词库可再生。
@@ -303,7 +303,7 @@ PRAGMA user_version = 1;
 
 ### 6.3 构建管线规则（`tools/build_db.py`）
 
-输入 `ecdict.csv`，输出 `LiteDict/entry/src/main/resources/rawfile/ecdict.db`。原型脚本 `notes/ecdict-probe/schema_final_probe.py` 是最初的版本；正式脚本在它基础上做了三处增强（音标清洗、词形类型多值、中文前缀去重，均标注"增强"），以正式脚本为准。
+输入 `ecdict.csv`，输出 `Lexio/entry/src/main/resources/rawfile/ecdict.db`。原型脚本 `notes/ecdict-probe/schema_final_probe.py` 是最初的版本；正式脚本在它基础上做了三处增强（音标清洗、词形类型多值、中文前缀去重，均标注"增强"），以正式脚本为准。
 
 1. **归一化**：字面量 `\n` / `\r` 反转义为真实换行，去行首尾空白，丢弃空行（✅ ECDICT 的换行全部是字面量，没有真实换行）。丢弃全空的 `pos` 列与用不到的 `sw` / `detail` / `audio`。
 2. **音标清洗**（去前导逗号后，按顺序做）：
@@ -367,7 +367,7 @@ relationalStore.getRdbStore(context, { name: 'ecdict.db', securityLevel: S1, isR
 ### 7.1 目录结构
 
 ```
-LiteDict/entry/src/main/ets/
+Lexio/entry/src/main/ets/
 ├── entryability/EntryAbility.ets          # UIAbility：只 loadContent，不做同步 IO
 ├── shareability/ShareLookupAbility.ets    # ShareExtensionAbility：暂存 want 与 session，loadContent
 ├── pages/
@@ -716,12 +716,12 @@ hilog 打点约定（tag `Lexio`）：`db_provision_ms`、`db_open_ms`、`query_
 
 **交付物**
 
-0. `lite-dict/DESIGN.md`：视觉设计规范（字阶、间距、颜色与图标资源名、各页面各状态的长相、视觉验收清单 V01–V15）。
-1. `lite-dict/LiteDict/`：可构建、可安装的工程。
-2. `lite-dict/tools/build_db.py` 与 `tools/README.md`：任何人按说明可从 `ecdict.csv` 重建 `ecdict.db`。
-3. `lite-dict/VALIDATION.md`：探针结论（A1–A4）、验收矩阵逐项结果（S01–S17）、视觉验收 V01–V15、性能预算表实测值、偏离与待决事项。
-4. `lite-dict/notes/evidence/`：关键截图与日志。
-5. `lite-dict/API_NOTES.md` 增补"开发期新发现"一节。
+0. `lexio/DESIGN.md`：视觉设计规范（字阶、间距、颜色与图标资源名、各页面各状态的长相、视觉验收清单 V01–V15）。
+1. `lexio/Lexio/`：可构建、可安装的工程。
+2. `lexio/tools/build_db.py` 与 `tools/README.md`：任何人按说明可从 `ecdict.csv` 重建 `ecdict.db`。
+3. `lexio/VALIDATION.md`：探针结论（A1–A4）、验收矩阵逐项结果（S01–S17）、视觉验收 V01–V15、性能预算表实测值、偏离与待决事项。
+4. `lexio/notes/evidence/`：关键截图与日志。
+5. `lexio/API_NOTES.md` 增补"开发期新发现"一节。
 
 **完成定义**
 

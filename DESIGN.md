@@ -362,7 +362,7 @@ hero 态（空输入未获焦）                 docked 态（有输入 / 获焦
 
 ## 6. 应用图标与分享图标
 
-- **应用图标**：分层图标（模板自带 `layered_image.json` → `background` + `foreground`）。设计源文件与生成脚本在 `lite-dict/design/icons/`，成品在其 `out/` 下；改了 SVG 后执行 `bash design/icons/build.sh` 重新生成。
+- **应用图标**：分层图标（模板自带 `layered_image.json` → `background` + `foreground`）。设计源文件与生成脚本在 `lexio/design/icons/`，成品在其 `out/` 下；改了 SVG 后执行 `bash design/icons/build.sh` 重新生成。
   - `background.png`（1024×1024）：对角线性渐变，左上 `#4C8DFD` → 右下 `#0A59F7`（鸿蒙品牌蓝及其亮阶），叠一层左上角白色柔光（30% → 0）；无其它内容。
   - `foreground.png`（1024×1024，透明底）：居中一本**摊开的书**，白色，整体宽约画布 58%，落在中央安全区内。左页 2×2 的圆角小方块代表"方块字"（中文），右页三条横线代表英文；这些记号全部**镂空**（透出蓝色底）。内页外侧还有一圈 62% 不透明的白色"封面"，向下多露一截，表现书的厚度。无描边、无阴影。
   - 寓意：一本摊开的中英词典；大面积留白表达"轻"。

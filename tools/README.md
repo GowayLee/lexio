@@ -17,11 +17,11 @@
    - 路径：`/tmp/ecdict-probe/data/ecdict.csv`（该目录重启可能清空，丢了就按上面步骤重新下载）
    - 大小：66,009,548 字节
    - sha256：`d1ecbdf9ee2b920afb6f430ca6b6bb9f559588cf0dff86e04bd255f9390843cc`
-4. **安全规则**：下载来的 CSV 属不可信数据。放在独立的新空目录里，不要 `cd` 进数据目录运行 Python；脚本一律留在 `lite-dict/tools/`，用 `python3 -I`（隔离模式）把路径当参数传入。数据许可见仓库 `LICENSE`（MIT），App"关于"页须署名（手册 §6.1）。
+4. **安全规则**：下载来的 CSV 属不可信数据。放在独立的新空目录里，不要 `cd` 进数据目录运行 Python；脚本一律留在 `lexio/tools/`，用 `python3 -I`（隔离模式）把路径当参数传入。数据许可见仓库 `LICENSE`（MIT），App"关于"页须署名（手册 §6.1）。
 
 ## 二、构建
 
-在 `lite-dict/` 目录下执行（也可以在任意目录，用绝对路径）：
+在 `lexio/` 目录下执行（也可以在任意目录，用绝对路径）：
 
 ```bash
 python3 -I tools/build_db.py <ecdict.csv 路径> <输出 .db 路径>
@@ -55,7 +55,7 @@ python3 -I tools/test_build_db.py <ecdict.db 路径>
 - 同参数重复构建**字节级一致**（sha256 相同）：插入前排序 + 按 `(变化形折叠, 原形)` 分组合并，消除了 Python 集合遍历的随机性。
 - 音标清洗落库成果：含 `ˈ` 200,945 条、`ɡ` 15,861 条、`ɜː` 1,695 条、`ɛ` 1,338 条；ASCII 撇号 / `^` / 反斜杠 / `є` / `й` / `\ue143` 残留全部为 0。
 - Q1–Q5 查询计划全部 `SEARCH … USING PRIMARY KEY`，无全表 SCAN。
-- 产物位置：`lite-dict/dist/ecdict.db`。放入工程 rawfile 由工程侧自行拷贝（手册阶段 C）。
+- 产物位置：`lexio/dist/ecdict.db`。放入工程 rawfile 由工程侧自行拷贝（手册阶段 C）。
 
 ## 五、已知偏差与注意事项
 
@@ -81,7 +81,7 @@ python3 -I tools/test_build_db.py <ecdict.db 路径>
 
 ```bash
 # 1. 用例表改动后，重新生成设备端用例表（node 用 CLT 自带的那个）
-node tools/gen_dev_cases.js > LiteDict/entry/src/main/ets/common/DevCases.ets
+node tools/gen_dev_cases.js > Lexio/entry/src/main/ets/common/DevCases.ets
 
 # 2. 设备端：查询自检页点「输出对照数据」，把 218 条用例的结果打到 hilog；用 hdc 把日志存成文件
 hdc shell hilog -x > /tmp/lexio-repo-dump.txt

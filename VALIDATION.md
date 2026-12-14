@@ -15,7 +15,7 @@
 
 | # | 要求 | 产物 | 证据 | 状态 |
 |---|---|---|---|---|
-| G1 | 按手册与规划推进 App 开发（阶段 A–F） | 工程 `LiteDict/`；阶段 A 探针、B 数据管线、C 查询层、D 应用内查词、E 分享页、F 性能验收 | 见下方 F / S / 预算各表 | 🔄 A–F 均已验收（A–E 主控看图 + 独立复测；F 预算表跑满）；**真机（nova 16）验收完成**：签名装机、S13 沉浸光感、S09/S12 分享链路、边缘手势、性能与内存真机口径均过（见"真机验收"节）；未决仅读屏走查 / 旋转 / S10 段落真机复核 |
+| G1 | 按手册与规划推进 App 开发（阶段 A–F） | 工程 `Lexio/`；阶段 A 探针、B 数据管线、C 查询层、D 应用内查词、E 分享页、F 性能验收 | 见下方 F / S / 预算各表 | 🔄 A–F 均已验收（A–E 主控看图 + 独立复测；F 预算表跑满）；**真机（nova 16）验收完成**：签名装机、S13 沉浸光感、S09/S12 分享链路、边缘手势、性能与内存真机口径均过（见"真机验收"节）；未决仅读屏走查 / 旋转 / S10 段落真机复核 |
 | G2 | 前端 UI 有良好视觉设计 | `DESIGN.md`（视觉唯一依据）；实现后的 V01–V15 截图 | `DESIGN.md` 定稿；实现截图待阶段 D 起 | 🔄 规范定稿并随实测修订 9 处（见 `DESIGN.md` §10）；V01–V11、V13 共 13 个场景的浅 / 深截图主控已逐张看图 + `dumpLayout` / 像素采样核对数值；V12 ✅、V14 ✅、V15 ✅（浅 / 深 12 张 + 调试页 + 最大字号 3.2 倍两张，主控均已看图） |
 | G3 | 调度子智能体执行繁琐任务，主控负责设计 / 调度 / 验收 | 各阶段任务书（会话内）+ 子智能体产出的证据文件 + 主控验收记录 | `A1-主控独立复测.txt`、`A3-主控独立复测.txt`、`C-主控独立复测.txt` | 🔄 已完成 5 轮派工与验收（T1 数据管线、T2 脚手架 + A1/A4、T2b A3 + DictDb 加固、T3 查询层编码、T3 合并 + 设备验证）；第 6 轮（T4a 首页与列表类 UI）已完成并验收；第 7 轮（T4b 标题栏定稿复测 + 详情页）已完成并验收（主控复核时修正 4 处，含一处只在 release 包暴露的入口丢失）；第 8 轮（T5 分享详情页）与第 9 轮（T6 性能与验收）均已完成并验收；共 9 轮 |
 | G4 | 在模拟器上完整验收与视觉检查 | S01–S17 结果、V01–V15 截图 | 本文件对应章节 | 🔄 模拟器 A–F 全部 + 真机（nova 16）主要项完成：S13 / S16 / 帧率 / 边缘手势 / 分享首屏三方入口均在真机验证（S16 内存真机达标，模拟器未达标不复现）；**未决**：读屏走查 ⏸、旋转 ⏸、S10 段落 / S11 图片分享真机未复测；模拟器与真机系统差异见偏离 19 / 22 |
@@ -90,7 +90,7 @@
 | 项 | 状态 |
 |---|---|
 | 交付物 0 `DESIGN.md` | ✅ 定稿（已随真实数据与实测修订：词形顺序、归卡规则、置顶行规则、标题栏 stackBuilder、释义卡自绘、详情未收录态、无光感时的滚动态表现） |
-| 交付物 1 可构建可安装的工程 `LiteDict/` | ✅ 可构建可装模拟器（功能随阶段补齐）；真机安装 ⏸ 签名 |
+| 交付物 1 可构建可安装的工程 `Lexio/` | ✅ 可构建可装模拟器（功能随阶段补齐）；真机安装 ⏸ 签名 |
 | 交付物 2 `tools/build_db.py` + `tools/README.md` | ✅ 可按说明重建，字节级一致 |
 | 交付物 3 `VALIDATION.md`（A1–A4 / S01–S17 / V01–V15 / 预算 / 偏离） | ✅ 模拟器部分全部回填（偏离 21 条）；真机项后续补测时追加 |
 | 交付物 4 `notes/evidence/` | 🔄 持续产出 |
@@ -518,7 +518,7 @@
 
 ## 工程与构建现状（阶段 C 合并后的快照，2026-12-05）
 
-- 工程路径：`lite-dict/LiteDict/`（`devecocli create` 脚手架 + 手工调整）。
+- 工程路径：`lexio/Lexio/`（`devecocli create` 脚手架 + 手工调整）。
 - 基线：`compatibleSdkVersion = targetSdkVersion = "26.0.0"`，`runtimeOS: HarmonyOS`，单模块 `entry`，`deviceTypes: ["phone"]`，`bundleName com.example.litedict`，**无 `requestPermissions`**（含 INTERNET）。
 - 已移除模板 `EntryBackupAbility`；module.json5 本轮新增 `extensionAbilities`：`ShareLookupAbility`（type share，exported，label `$string:share_ability_label`="查词典"，icon `$media:share_icon`，skills `ohos.want.action.sendData` + `uris[{scheme:file, utd:general.text, maxFileSupported:1}]`——**未**追加 general.plain-text，实测父类型已覆盖）。
 - 应用显示名 `LiteDict`；图标为设计成品（分层图标 + startIcon + 单色分享图标 `share_icon.svg`）；`rawfile/ecdict.db` 正式库（sha256 `b53e0c39…cf90`，84,631,552 B）。

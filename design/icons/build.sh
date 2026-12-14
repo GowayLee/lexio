@@ -31,8 +31,8 @@ cp out/_a360.png out/app_preview-rounded.png
 rm -f out/_a*.png
 
 # 同步进工程(AppScope 与 entry 两处 layered_image 同名,打包时 AppScope 覆盖 entry,保持同内容)
-MEDIA_APP=../../LiteDict/AppScope/resources/base/media
-MEDIA_ENTRY=../../LiteDict/entry/src/main/resources/base/media
+MEDIA_APP=../../Lexio/AppScope/resources/base/media
+MEDIA_ENTRY=../../Lexio/entry/src/main/resources/base/media
 cp out/background.png out/foreground.png "$MEDIA_APP"/
 cp out/background.png out/foreground.png out/startIcon.png "$MEDIA_ENTRY"/
 echo "已同步: AppScope/entry 两处 media 的 background.png foreground.png (+entry startIcon.png)"

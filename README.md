@@ -35,7 +35,7 @@
 #   DEVECO_CLI_CLT_PATH  CLT 安装根目录
 #   PATH 追加 <CLT>/bin 与 <CLT>/sdk/default/openharmony/toolchains
 
-cd LiteDict
+cd Lexio
 ohpm install                                      # 安装依赖
 devecocli signature generate --type debug         # 首次：生成调试签名并写入工程配置
 hvigorw assembleHap --mode module -p product=default --no-daemon
@@ -43,27 +43,27 @@ hvigorw assembleHap --mode module -p product=default --no-daemon
 # 模拟器/真机安装：hdc install <hap>
 ```
 
-上架用 release 包（.app）的构建步骤见 `LiteDict/build-profile.json5` 顶部注释：临时把 product 的 `signingConfig` 切到 `default_release` → `hvigorw assembleApp -p product=default -p buildMode=release` → 构建完切回。
+上架用 release 包（.app）的构建步骤见 `Lexio/build-profile.json5` 顶部注释：临时把 product 的 `signingConfig` 切到 `default_release` → `hvigorw assembleApp -p product=default -p buildMode=release` → 构建完切回。
 
 ### 关于签名配置
 
 仓库内的 `build-profile.json5` **不含签名配置**（`signingConfigs: []`，与脚手架初始状态一致）。本地执行 `devecocli signature generate` 后签名信息会写入该文件，工程已对其设置 `git update-index --skip-worktree`，避免签名路径/密钥材料误提交；如需提交工程级配置改动，先执行：
 
 ```bash
-git update-index --no-skip-worktree LiteDict/build-profile.json5
+git update-index --no-skip-worktree Lexio/build-profile.json5
 ```
 
 ## 词库数据
 
 - **来源**：[ECDICT](https://github.com/skywind3000/ECDICT) 基础版，**MIT License · Copyright (c) 2025 Linwei**（全文存档于 `notes/licenses/ECDICT-LICENSE.txt`，App「关于」页内含署名与 MIT 全文）
-- **随包词库**：`LiteDict/entry/src/main/resources/rawfile/ecdict.db`，sha256 `b53e0c396f493cf678e9cfad3c035e9a65ac44989a5c921f2e5f1ea59097cf90`
+- **随包词库**：`Lexio/entry/src/main/resources/rawfile/ecdict.db`，sha256 `b53e0c396f493cf678e9cfad3c035e9a65ac44989a5c921f2e5f1ea59097cf90`
 - **重建**：从 ECDICT release 下载 `ecdict.csv` 后执行 `python3 -I tools/build_db.py ecdict.csv dist/ecdict.db`，再把产物拷贝到上述 rawfile 路径；`tools/test_build_db.py` 提供 109 条黄金集断言
 
 ## 项目结构
 
 ```
-lite-dict/
-├── LiteDict/                          # HarmonyOS 工程（me.hauryn.litedict，API 26）
+lexio/
+├── Lexio/                             # HarmonyOS 工程（me.hauryn.lexio，API 26）
 │   ├── AppScope/                      # 应用级配置（bundleName / 版本 / 图标）
 │   └── entry/src/main/ets/            # pages（首页/详情/中文候选/分享）· view · store · shareability
 ├── tools/                             # 词库构建与查询层对照工具

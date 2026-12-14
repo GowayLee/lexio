@@ -1,6 +1,6 @@
 /**
  * 查询层对照用例（设备端）。【自动生成，勿手改】
- * 重新生成：node tools/gen_dev_cases.js > LiteDict/entry/src/main/ets/common/DevCases.ets
+ * 重新生成：node tools/gen_dev_cases.js > Lexio/entry/src/main/ets/common/DevCases.ets
  * 用途与比对方法见 tools/README.md "查询层对照工具"。
  */
 
